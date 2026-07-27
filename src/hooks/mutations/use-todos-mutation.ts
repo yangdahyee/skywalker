@@ -8,7 +8,7 @@ import type { TodoItem } from "../../types/todos"
 export function useCreateTodo(userId: string | undefined, date: string) {
   const queryClient = useQueryClient()
 
-  return useMutation<unknown, PostgrestError, CreateTodoParams>({
+  return useMutation<TodoItem[], PostgrestError, CreateTodoParams>({
     mutationFn: createTodoApi,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["todos", userId, date] })

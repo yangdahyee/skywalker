@@ -195,6 +195,24 @@ export default function MenuModal({ onClose }: MenuModalProps) {
             </span>
           </div>
 
+          {/* 링크 7: 집중 타이머(뽀모도로) - 로그인 전용이라 미리 확인 후 아니면 바로 로그인으로 보냄 */}
+          <div
+            onClick={() => handleNavigate(isLoggedIn ? "/focus" : "/login")}
+            className="flex flex-col items-center p-3 border-2 border-dashed border-transparent hover:border-slate-900 hover:bg-[#FFFDF9] rounded-xl cursor-pointer transition-all group"
+          >
+            <div className="w-11 h-11 text-[#fdba74] group-hover:scale-110 transition-transform filter drop-shadow-[2px_2px_0px_rgba(0,0,0,1)]">
+              <svg viewBox="0 0 100 100" className="w-full h-full">
+                <circle cx="50" cy="55" r="34" fill="#fdba74" stroke="#1A1A1A" strokeWidth="4" />
+                <line x1="50" y1="55" x2="50" y2="32" stroke="#1A1A1A" strokeWidth="4" strokeLinecap="round" />
+                <line x1="50" y1="55" x2="66" y2="60" stroke="#1A1A1A" strokeWidth="4" strokeLinecap="round" />
+                <rect x="40" y="10" width="20" height="8" fill="#FFFDF9" stroke="#1A1A1A" strokeWidth="3" rx="2" />
+              </svg>
+            </div>
+            <span className="text-[9px] font-black mt-2 text-slate-800 bg-white border border-slate-900 px-1 py-0.5 rounded shadow-[1px_1px_0px_rgba(0,0,0,1)] text-center w-full truncate">
+              집중 타이머
+            </span>
+          </div>
+
           {/* ---------------------------------------------------------------------- */}
           {/* 🔒 3. 동적 인증 오버레이 파트 분기점 (로그인 유무에 따라 폴더 아이콘 완전 자동 스왑) */}
           {/* ---------------------------------------------------------------------- */}
@@ -258,7 +276,7 @@ export default function MenuModal({ onClose }: MenuModalProps) {
         {/* 하단 시스템 인포 영역 장식용 패널 유지 */}
         <div className="bg-slate-900 border-t-2 rounded-xl border-slate-950 p-2 text-[8px] font-bold text-slate-500 flex justify-between px-4">
           <span>SYSTEM: GLOBAL_NAV_ACTIVE</span>
-          <span>ITEMS: {isLoggedIn ? "8" : "9"}</span>
+          <span>ITEMS: {isLoggedIn ? "9" : "10"}</span>
         </div>
       </div>
     </div>

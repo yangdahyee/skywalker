@@ -12,6 +12,7 @@ import LoginPage from "./pages/LoginPage"
 import CommunityPage from "./pages/CommunityPage"
 import HoloChatPage from "./pages/HoloChatPage"
 import TodoPage from "./pages/TodoPage"
+import FocusTimerPage from "./pages/FocusTimerPage"
 import ErrorPage from "./pages/ErrorPage"
 //import LuckyTicketPage from "./pages/LuckyTicketPage"
 
@@ -141,6 +142,19 @@ export const appMainRoutes = [
               moduleName: "Daily Log",
               status: "ACTIVE",
               statusColorClass: "bg-indigo-100 text-indigo-700",
+              requiresAuth: true,
+            },
+          },
+          {
+            path: "/focus",
+            element: <FocusTimerPage />,
+            handle: {
+              transition: "random",
+              isMenu: true,
+              label: "SYS_09",
+              moduleName: "Focus Timer",
+              status: "ACTIVE",
+              statusColorClass: "bg-orange-100 text-orange-700",
               requiresAuth: true,
             },
           },
