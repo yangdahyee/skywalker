@@ -23,3 +23,11 @@ export const formatDisplayDate = (date: Date): string => {
   const day = String(date.getDate()).padStart(2, "0")
   return `${year}.${month}.${day} (${WEEKDAYS[date.getDay()]})`
 }
+
+// 14:32 형식 (저장 시각 표시용)
+export const formatTime = (isoString: string): string => {
+  const date = new Date(isoString)
+  const hours = String(date.getHours()).padStart(2, "0")
+  const minutes = String(date.getMinutes()).padStart(2, "0")
+  return `${hours}:${minutes}`
+}

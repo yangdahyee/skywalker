@@ -5,8 +5,8 @@ import type { PostgrestError } from "@supabase/supabase-js"
 export function useCreateCategory(userId: string | undefined) {
   const queryClient = useQueryClient()
 
-  return useMutation<void, PostgrestError, string>({
-    mutationFn: (name) => createCategoryApi(userId as string, name),
+  return useMutation<void, PostgrestError, { name: string; color: string }>({
+    mutationFn: ({ name, color }) => createCategoryApi(userId as string, name, color),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["todo-categories", userId] })
     },

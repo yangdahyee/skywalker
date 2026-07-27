@@ -46,6 +46,12 @@ export const deleteTodoApi = async (id: number) => {
   if (error) throw error
 }
 
+// [PATCH] 드래그 앤 드롭으로 카테고리(라벨) 변경
+export const updateTodoCategoryApi = async (id: number, category: string | null) => {
+  const { error } = await supabase.from("todos").update({ category }).eq("id", id)
+  if (error) throw error
+}
+
 // [GET] 사용자의 카테고리 목록 조회
 export const getCategoriesApi = async (userId: string) => {
   const { data, error } = await supabase.from("todo_categories").select("*").eq("user_id", userId).order("created_at", { ascending: true })
@@ -55,8 +61,8 @@ export const getCategoriesApi = async (userId: string) => {
 }
 
 // [POST] 카테고리 추가 (이미 있으면 무시)
-export const createCategoryApi = async (userId: string, name: string) => {
-  const { error } = await supabase.from("todo_categories").upsert([{ user_id: userId, name }], { onConflict: "user_id,name", ignoreDuplicates: true })
+export const createCategoryApi = async (userId: string, name: string, color: string) => {
+  const { error } = await supabase.from("todo_categories").upsert([{ user_id: userId, name, color }], { onConflict: "user_id,name", ignoreDuplicates: true })
 
   if (error) throw error
 }
