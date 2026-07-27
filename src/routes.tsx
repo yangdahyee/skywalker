@@ -12,6 +12,7 @@ import LoginPage from "./pages/LoginPage"
 import CommunityPage from "./pages/CommunityPage"
 import HoloChatPage from "./pages/HoloChatPage"
 import TodoPage from "./pages/TodoPage"
+import ErrorPage from "./pages/ErrorPage"
 //import LuckyTicketPage from "./pages/LuckyTicketPage"
 
 export interface RouteHandleMeta {
@@ -27,6 +28,8 @@ export interface RouteHandleMeta {
 export const appMainRoutes = [
   {
     element: <App />,
+    // 404(존재하지 않는 경로)와, 렌더링 중 발생하는 예상치 못한 예외를 이 라우트 트리 전체에 대해 한 곳에서 처리
+    errorElement: <ErrorPage />,
     children: [
       {
         element: <TransitionLayout />,
