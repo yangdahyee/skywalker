@@ -11,6 +11,7 @@ import FishPage from "./pages/FishPage"
 import LoginPage from "./pages/LoginPage"
 import CommunityPage from "./pages/CommunityPage"
 import HoloChatPage from "./pages/HoloChatPage"
+import TodoPage from "./pages/TodoPage"
 //import LuckyTicketPage from "./pages/LuckyTicketPage"
 
 export interface RouteHandleMeta {
@@ -124,6 +125,18 @@ export const appMainRoutes = [
               moduleName: "Community",
               status: "MONITORING",
               statusColorClass: "bg-emerald-100 text-emerald-700",
+            },
+          },
+          {
+            path: "/todo",
+            element: <TodoPage />,
+            handle: {
+              transition: "random",
+              isMenu: true,
+              label: "SYS_08",
+              moduleName: "Daily Log",
+              status: "ACTIVE",
+              statusColorClass: "bg-indigo-100 text-indigo-700",
             },
           },
         ],

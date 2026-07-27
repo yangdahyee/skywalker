@@ -176,6 +176,25 @@ export default function MenuModal({ onClose }: MenuModalProps) {
             </span>
           </div>
 
+          {/* 링크 6: 데일리 로그(투두 + 회고) */}
+          <div
+            onClick={() => handleNavigate("/todo")}
+            className="flex flex-col items-center p-3 border-2 border-dashed border-transparent hover:border-slate-900 hover:bg-[#FFFDF9] rounded-xl cursor-pointer transition-all group"
+          >
+            <div className="w-11 h-11 text-[#a5b4fc] group-hover:scale-110 transition-transform filter drop-shadow-[2px_2px_0px_rgba(0,0,0,1)]">
+              <svg viewBox="0 0 100 100" className="w-full h-full">
+                <rect x="18" y="12" width="64" height="76" fill="#a5b4fc" stroke="#1A1A1A" strokeWidth="4" rx="4" />
+                <rect x="30" y="30" width="12" height="12" fill="#FFFDF9" stroke="#1A1A1A" strokeWidth="3" />
+                <line x1="48" y1="36" x2="70" y2="36" stroke="#1A1A1A" strokeWidth="4" strokeLinecap="round" />
+                <rect x="30" y="52" width="12" height="12" fill="#FFFDF9" stroke="#1A1A1A" strokeWidth="3" />
+                <line x1="48" y1="58" x2="70" y2="58" stroke="#1A1A1A" strokeWidth="4" strokeLinecap="round" />
+              </svg>
+            </div>
+            <span className="text-[9px] font-black mt-2 text-slate-800 bg-white border border-slate-900 px-1 py-0.5 rounded shadow-[1px_1px_0px_rgba(0,0,0,1)] text-center w-full truncate">
+              데일리 로그
+            </span>
+          </div>
+
           {/* ---------------------------------------------------------------------- */}
           {/* 🔒 3. 동적 인증 오버레이 파트 분기점 (로그인 유무에 따라 폴더 아이콘 완전 자동 스왑) */}
           {/* ---------------------------------------------------------------------- */}
@@ -239,7 +258,7 @@ export default function MenuModal({ onClose }: MenuModalProps) {
         {/* 하단 시스템 인포 영역 장식용 패널 유지 */}
         <div className="bg-slate-900 border-t-2 rounded-xl border-slate-950 p-2 text-[8px] font-bold text-slate-500 flex justify-between px-4">
           <span>SYSTEM: GLOBAL_NAV_ACTIVE</span>
-          <span>ITEMS: {isLoggedIn ? "7" : "8"}</span>
+          <span>ITEMS: {isLoggedIn ? "8" : "9"}</span>
         </div>
       </div>
     </div>
