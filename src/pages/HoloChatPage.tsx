@@ -1,14 +1,15 @@
 import React, { useState, useEffect, useRef } from "react"
-import { useNavigate } from "react-router-dom"
 import { useAuthStore } from "../store/useAuthStore"
 import { useFetchPosts } from "../hooks/queries/use-fetch-posts"
 import { useCreatePost } from "../hooks/mutations/use-posts-mutation"
 import { useQueryClient } from "@tanstack/react-query" // 캐시 강제 갱신용
 import { supabase } from "../shared/supabaseClient"
+import { useAlertDialog } from "../hooks/useAlertDialog"
+import { useRequireLogin } from "../hooks/useRequireLogin"
 import MenuModal from "../components/common/MenuModal"
+import AlertDialog from "../components/common/AlertDialog"
 
 export default function HoloChatPage() {
-  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { user, isLoggedIn } = useAuthStore()
 
@@ -25,18 +26,8 @@ export default function HoloChatPage() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
 
   // 전용 커스텀 알림창(Alert)
-  const [customAlert, setCustomAlert] = useState<{
-    isOpen: boolean
-    title: string
-    message: string
-    type: "ALERT" | "CONFIRM"
-    onConfirm?: () => void
-  }>({
-    isOpen: false,
-    title: "",
-    message: "",
-    type: "ALERT",
-  })
+  const { alertState, showAlert, closeAlert } = useAlertDialog()
+  const requireLogin = useRequireLogin(showAlert)
 
   /* REALTIME WEBSOCKET 
      데이터베이스(Supabase)의 posts 테이블에 새로운 글 작성이 포착되는 소수점 밀리초 순간,
@@ -60,21 +51,15 @@ export default function HoloChatPage() {
   // 한 번 클릭당 25%씩 차오르게
   const handleRecharge = () => {
     // 비로그인 유저가 동력을 충전하려고 접근 시 경보 검문 레이어 우회 작동
-    if (!isLoggedIn) {
-      setCustomAlert({
-        isOpen: true,
-        title: "🚨 SECURITY_BREACH: UNKNOWN_PILOT",
-        message: "로그인이 필요해요!",
-        type: "ALERT",
-        onConfirm: () => navigate("/login"),
-      })
-      return
-    }
-
-    setChargeLevel((prev) => {
-      const next = prev + 25
-      return next >= 100 ? 100 : next
-    })
+    requireLogin(
+      () => {
+        setChargeLevel((prev) => {
+          const next = prev + 25
+          return next >= 100 ? 100 : next
+        })
+      },
+      { message: "로그인이 필요해요!" },
+    )
   }
 
   // 최신 무전이 오면 스크롤을 아래로 슥 밀어주기
@@ -86,47 +71,35 @@ export default function HoloChatPage() {
   const handleTransmit = (e: React.FormEvent) => {
     e.preventDefault()
 
-    // 커스텀 alert
-    if (!isLoggedIn) {
-      setCustomAlert({
-        isOpen: true,
-        title: "🚨 SECURITY_BREACH: UNKNOWN_PILOT",
-        message: "로그인이 필요해요!",
-        type: "ALERT",
-        onConfirm: () => navigate("/login"),
-      })
-      return
-    }
+    requireLogin(
+      () => {
+        if (chargeLevel < 100) {
+          showAlert("⚡ SIGNAL_ERROR: POWER_LOW", "주파수 증폭기 동력이 부족합니다! 좌측 증폭 코어를 연타하여 100%까지 리차징하십시오.")
+          return
+        }
 
-    if (chargeLevel < 100) {
-      setCustomAlert({
-        isOpen: true,
-        title: "⚡ SIGNAL_ERROR: POWER_LOW",
-        message: "주파수 증폭기 동력이 부족합니다! 좌측 증폭 코어를 연타하여 100%까지 리차징하십시오.",
-        type: "ALERT",
-      })
-      return
-    }
+        if (!content.trim()) return
 
-    if (!content.trim()) return
+        // 송신 시 0.8초 동안 전체 스크린 치지직- 글리치
+        setIsGlitching(true)
+        setTimeout(() => setIsGlitching(false), 800)
 
-    // 송신 시 0.8초 동안 전체 스크린 치지직- 글리치
-    setIsGlitching(true)
-    setTimeout(() => setIsGlitching(false), 800)
-
-    createPost(
-      {
-        title: `🩵 HOLO_CHAT_LOG`,
-        content: content.trim(),
-        userId: user?.id || "",
-        nickname: user?.user_metadata?.nickname || "UNKNOWN_PILOT",
+        createPost(
+          {
+            title: `🩵 HOLO_CHAT_LOG`,
+            content: content.trim(),
+            userId: user?.id || "",
+            nickname: user?.user_metadata?.nickname || "UNKNOWN_PILOT",
+          },
+          {
+            onSuccess: () => {
+              setContent("")
+              setChargeLevel(0) // 무전 성공 시 동력은 다시 0%로 초기화
+            },
+          },
+        )
       },
-      {
-        onSuccess: () => {
-          setContent("")
-          setChargeLevel(0) // 무전 성공 시 동력은 다시 0%로 초기화
-        },
-      },
+      { message: "로그인이 필요해요!" },
     )
   }
 
@@ -276,37 +249,7 @@ export default function HoloChatPage() {
       </div>
 
       {/* 커스텀 Alert 오버레이 */}
-      {customAlert.isOpen && (
-        <div className="fixed inset-0 bg-[#1A3A4B]/60 z-9999 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#FFFDF9] border-2 border-[#1A3A4B] rounded-md shadow-[6px_6px_0px_rgba(26,58,75,1)] w-full max-w-sm flex flex-col overflow-hidden text-[#1A3A4B] animate-in fade-in zoom-in-95 duration-100">
-            <div className="bg-[#97BDD7] border-b-2 border-[#1A3A4B] px-4 py-3 font-black text-xs tracking-wider uppercase">
-              <span>{customAlert.title}</span>
-            </div>
-            <div className="p-5 flex flex-col gap-5">
-              <p className="text-xs font-semibold leading-relaxed text-[#2D4D5C] whitespace-pre-line">{customAlert.message}</p>
-              <div className="flex items-center justify-end gap-3 text-xs">
-                {customAlert.type === "CONFIRM" && (
-                  <button
-                    onClick={() => setCustomAlert((prev) => ({ ...prev, isOpen: false }))}
-                    className="px-4 py-2 border border-[#1A3A4B] rounded-sm font-bold text-[#1A3A4B] hover:bg-[#1A3A4B]/10 active:scale-95 transition-all cursor-pointer"
-                  >
-                    아니오
-                  </button>
-                )}
-                <button
-                  onClick={() => {
-                    if (customAlert.onConfirm) customAlert.onConfirm()
-                    setCustomAlert((prev) => ({ ...prev, isOpen: false }))
-                  }}
-                  className="px-4 py-2 border-2 border-[#1A3A4B] bg-[#1A3A4B] text-[#B0CDE2] font-black rounded-sm shadow-[3px_3px_0px_rgba(26,58,75,0.2)] hover:bg-[#254F66] hover:text-white active:translate-y-[1px] active:translate-x-[1px] active:shadow-none transition-all cursor-pointer"
-                >
-                  {customAlert.type === "CONFIRM" ? "네" : ":: CONFIRM"}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <AlertDialog {...alertState} onClose={closeAlert} />
 
       {/* 글로벌 메뉴 모달 렌더링 파트 트리거 */}
       {isMenuOpen && <MenuModal onClose={() => setIsMenuOpen(false)} />}

@@ -1,14 +1,15 @@
 // src/pages/CommunityPage.tsx
 import React, { useState } from "react"
-import { useNavigate } from "react-router-dom"
 import { useAuthStore } from "../store/useAuthStore"
 import { useFetchBoards } from "../hooks/queries/use-fetch-boards"
 import { useCreateBoard, useDeleteBoard } from "../hooks/mutations/use-boards-mutation"
+import { useAlertDialog } from "../hooks/useAlertDialog"
+import { useRequireLogin } from "../hooks/useRequireLogin"
 import type { BoardItem } from "../types/boards"
 import MenuModal from "../components/common/MenuModal"
+import AlertDialog from "../components/common/AlertDialog"
 
 export default function CommunityPage() {
-  const navigate = useNavigate()
   const { user, isLoggedIn } = useAuthStore()
 
   // React Query
@@ -25,32 +26,12 @@ export default function CommunityPage() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
 
   // 커스텀 알림창(Alert/Confirm) 상태 관리
-  const [customAlert, setCustomAlert] = useState<{
-    isOpen: boolean
-    title: string
-    message: string
-    type: "ALERT" | "CONFIRM"
-    onConfirm?: () => void
-  }>({
-    isOpen: false,
-    title: "",
-    message: "",
-    type: "ALERT",
-  })
+  const { alertState, showAlert, showConfirm, closeAlert } = useAlertDialog()
+  const requireLogin = useRequireLogin(showAlert)
 
   // 글쓰기 창 열기 전 비로그인 체크
   const handleOpenModal = () => {
-    if (!isLoggedIn) {
-      setCustomAlert({
-        isOpen: true,
-        title: "🚨 SECURITY_BREACH: UNKNOWN_PILOT",
-        message: "로그인이 필요합니다.",
-        type: "ALERT",
-        onConfirm: () => navigate("/login"),
-      })
-      return
-    }
-    setIsModalOpen(true)
+    requireLogin(() => setIsModalOpen(true))
   }
 
   // 글 제출 핸들러
@@ -168,15 +149,7 @@ export default function CommunityPage() {
 
                       {isLoggedIn && user?.id === board.user_id && (
                         <button
-                          onClick={() => {
-                            setCustomAlert({
-                              isOpen: true,
-                              title: "⚠️ 메모 삭제",
-                              message: "진짜 삭제 할까요?",
-                              type: "CONFIRM",
-                              onConfirm: () => deleteBoard(board.id),
-                            })
-                          }}
+                          onClick={() => showConfirm("⚠️ 메모 삭제", "진짜 삭제 할까요?", () => deleteBoard(board.id))}
                           className="text-[9px] text-red-700 font-black px-1.5 py-0.5 border border-red-700 rounded-xs bg-red-50 hover:bg-red-700 hover:text-white transition-all cursor-pointer shrink-0 active:scale-95"
                         >
                           [삭제]
@@ -253,37 +226,7 @@ export default function CommunityPage() {
       )}
 
       {/* 커스텀 Alert/Confirm */}
-      {customAlert.isOpen && (
-        <div className="fixed inset-0 bg-[#1A3A4B]/60 z-9999 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#FFFDF9] border-2 border-[#1A3A4B] rounded-md shadow-[8px_8px_0px_rgba(26,58,75,1)] w-full max-w-sm flex flex-col overflow-hidden text-[#1A3A4B] animate-in fade-in zoom-in-95 duration-100">
-            <div className="bg-[#97BDD7] border-b-2 border-[#1A3A4B] px-4 py-3 font-black text-xs tracking-wider uppercase flex items-center gap-2">
-              <span>{customAlert.title}</span>
-            </div>
-            <div className="p-5 flex flex-col gap-5">
-              <p className="text-xs font-semibold leading-relaxed text-[#2D4D5C] whitespace-pre-line">{customAlert.message}</p>
-              <div className="flex items-center justify-end gap-3 text-xs">
-                {customAlert.type === "CONFIRM" && (
-                  <button
-                    onClick={() => setCustomAlert((prev) => ({ ...prev, isOpen: false }))}
-                    className="px-4 py-2 border border-[#1A3A4B] rounded-sm font-bold text-[#1A3A4B] hover:bg-[#1A3A4B]/10 active:scale-95 transition-all cursor-pointer"
-                  >
-                    아니오
-                  </button>
-                )}
-                <button
-                  onClick={() => {
-                    if (customAlert.onConfirm) customAlert.onConfirm()
-                    setCustomAlert((prev) => ({ ...prev, isOpen: false }))
-                  }}
-                  className="px-4 py-2 border-2 border-[#1A3A4B] bg-[#1A3A4B] text-[#B0CDE2] font-black rounded-sm shadow-[3px_3px_0px_rgba(26,58,75,0.2)] hover:bg-[#254F66] hover:text-white active:translate-y-[1px] active:translate-x-[1px] active:shadow-none transition-all cursor-pointer"
-                >
-                  {customAlert.type === "CONFIRM" ? "네" : ":: CONFIRM"}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <AlertDialog {...alertState} onClose={closeAlert} />
 
       {/* 글로벌 메뉴 모달 렌더링 파트 트리거 */}
       {isMenuOpen && <MenuModal onClose={() => setIsMenuOpen(false)} />}
