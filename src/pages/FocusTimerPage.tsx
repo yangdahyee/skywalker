@@ -291,8 +291,8 @@ export default function FocusTimerPage() {
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 flex items-center justify-center px-4 md:px-8 py-6 max-w-6xl w-full mx-auto overflow-y-auto holonet-scrollbar">
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 items-start">
+      <main className="relative z-10 flex-1 flex px-4 md:px-8 py-6 overflow-y-auto holonet-scrollbar">
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 items-start max-w-6xl w-full m-auto">
           {/* ------------------------- 좌측: 집중 세션 진행 ------------------------- */}
           <section className="relative lg:col-span-3 border-2 border-[#1A3A4B] bg-[#FFFDF9] rounded-md p-4 shadow-[5px_5px_0px_rgba(26,58,75,0.8)] flex flex-col h-[450px]">
             <CornerBrackets />
