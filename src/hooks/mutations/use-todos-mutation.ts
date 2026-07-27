@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { toast } from "sonner"
 import { createTodoApi, toggleTodoApi, deleteTodoApi, updateTodoCategoryApi } from "../../api/todos"
 import type { PostgrestError } from "@supabase/supabase-js"
 import type { CreateTodoParams } from "../../api/todos"
@@ -11,6 +12,7 @@ export function useCreateTodo(userId: string | undefined, date: string) {
     mutationFn: createTodoApi,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["todos", userId, date] })
+      toast.success("할 일을 추가했어요.")
     },
   })
 }
@@ -33,6 +35,7 @@ export function useDeleteTodo(userId: string | undefined, date: string) {
     mutationFn: deleteTodoApi,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["todos", userId, date] })
+      toast.success("삭제했어요.")
     },
   })
 }

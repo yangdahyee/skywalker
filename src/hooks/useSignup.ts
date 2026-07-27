@@ -1,6 +1,7 @@
 import { useState } from "react"
 import type { FormEvent } from "react"
 import { supabase } from "../shared/supabaseClient"
+import { translateErrorMessage } from "../utils/errorMessage"
 
 const ADJECTIVES = [
   "행복한",
@@ -91,10 +92,7 @@ export function useSignup() {
 
     if (authError) {
       setLoading(false)
-      let korMessage = authError.message
-      if (authError.message.includes("User already registered")) korMessage = "이미 등록된 이메일 주소입니다."
-      else if (authError.message.includes("Password should be at least")) korMessage = "비밀번호는 최소 6자리 이상이어야 합니다."
-      setMessage({ type: "error", text: `계정 생성 실패: ${korMessage}` })
+      setMessage({ type: "error", text: `계정 생성 실패: ${translateErrorMessage(authError)}` })
       return
     }
 
@@ -110,7 +108,12 @@ export function useSignup() {
 
       if (profileError) {
         console.error("프로필 생성 실패 오차 로그:", profileError)
-        // ⚠️ 혹시 RLS 권한 때문에 막힐 수도 있으니 체크하기 위함입니다.
+        setLoading(false)
+        setMessage({
+          type: "error",
+          text: "계정은 생성됐지만 프로필 설정에 실패했어요. 로그인 후 다시 시도해주세요.",
+        })
+        return
       }
     }
 

@@ -1,7 +1,9 @@
 import { useMutation } from "@tanstack/react-query"
 import { useNavigate } from "react-router-dom"
+import { toast } from "sonner"
 import { signInWithPasswordApi } from "../../api/auth"
 import { useAuthStore } from "../../store/useAuthStore"
+import { translateErrorMessage } from "../../utils/errorMessage"
 import type { AuthError } from "@supabase/supabase-js"
 
 export const useSignInWithPassword = () => {
@@ -14,15 +16,15 @@ export const useSignInWithPassword = () => {
     onSuccess: (response) => {
       if (response.data.user) {
         setSession(response.data.user)
-        console.log("Supabase Auth Session Synced // UID:", response.data.user.id)
+        toast.success("로그인 되었습니다.")
         navigate("/")
       }
     },
 
+    // LoginPage가 이 mutation의 error.message를 폼 하단에 그대로 렌더링하므로,
+    // 여기서 번역해두면 인라인 에러 표시와 전역 실패 토스트(main.tsx) 둘 다 같은 한글 문구를 보여준다
     onError: (error: AuthError) => {
-      if (error.message.includes("Invalid login credentials")) {
-        error.message = "접근 거부: 아이디 또는 비밀번호가 일치하지 않습니다."
-      }
+      error.message = translateErrorMessage(error)
     },
   })
 }

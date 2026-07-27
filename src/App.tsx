@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from "react-router-dom"
+import { Toaster } from "sonner"
 import { useEffectStore } from "./store/useEffectStore"
 import StarfieldEffect from "./components/common/StarfieldEffect"
 import LukeFullColorCursor from "./components/common/LuckFullColorCursor"
@@ -75,6 +76,20 @@ function App() {
           .cursor-none, .cursor-none * { cursor: none !important; }
         }
       `}</style>
+
+      {/* 전역 토스트 - 쓰기 작업 성공/실패 피드백을 사이트 데이터패드 톤으로 통일해서 노출 */}
+      <Toaster
+        position="bottom-center"
+        toastOptions={{
+          duration: 3000,
+          className: "font-mono text-xs font-bold border-2 border-[#1A3A4B] rounded-md shadow-[4px_4px_0px_rgba(0,0,0,0.3)]",
+          style: { background: "#1A3A4B", color: "#B0CDE2" },
+          classNames: {
+            success: "border-emerald-400",
+            error: "border-red-400",
+          },
+        }}
+      />
     </div>
   )
 }
