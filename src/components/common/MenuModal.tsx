@@ -176,9 +176,9 @@ export default function MenuModal({ onClose }: MenuModalProps) {
             </span>
           </div>
 
-          {/* 링크 6: 데일리 로그(투두 + 회고) */}
+          {/* 링크 6: 데일리 로그(투두 + 회고) - 로그인 전용이라 미리 확인 후 아니면 바로 로그인으로 보냄 (페이지 트랜지션 중복 재생 방지) */}
           <div
-            onClick={() => handleNavigate("/todo")}
+            onClick={() => handleNavigate(isLoggedIn ? "/todo" : "/login")}
             className="flex flex-col items-center p-3 border-2 border-dashed border-transparent hover:border-slate-900 hover:bg-[#FFFDF9] rounded-xl cursor-pointer transition-all group"
           >
             <div className="w-11 h-11 text-[#a5b4fc] group-hover:scale-110 transition-transform filter drop-shadow-[2px_2px_0px_rgba(0,0,0,1)]">

@@ -2,6 +2,7 @@
 import { useNavigate } from "react-router-dom"
 import OrbitPlanet from "./OrbitPlanet"
 import type { RouteHandleMeta } from "../../routes"
+import { useAuthStore } from "../../store/useAuthStore"
 
 interface DashboardCardProps {
   routePath: string
@@ -10,10 +11,20 @@ interface DashboardCardProps {
 
 export default function DashboardCard({ routePath, meta }: DashboardCardProps) {
   const navigate = useNavigate()
+  const { isLoggedIn } = useAuthStore()
+
+  // 로그인 전용 모듈은 진입 자체를 막아서, 페이지 트랜지션이 두 번(모듈 → /login) 겹쳐 재생되는 것을 방지
+  const handleClick = () => {
+    if (meta.requiresAuth && !isLoggedIn) {
+      navigate("/login")
+      return
+    }
+    navigate(routePath || "/")
+  }
 
   return (
     <div
-      onClick={() => navigate(routePath || "/")}
+      onClick={handleClick}
       className="group/panel flex flex-col items-center justify-center p-3 sm:p-4 relative select-none transition-all duration-300 w-full sm:w-auto min-w-0 sm:min-w-[140px] cursor-pointer"
     >
       {/* 1. 배경 장식: 상시 은은한 가이드라인 (Hover 시 네온 인디고 및 인쇄 광원 증폭) */}

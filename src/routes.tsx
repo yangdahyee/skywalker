@@ -21,6 +21,7 @@ export interface RouteHandleMeta {
   moduleName?: string // "LUKE_MODULE"
   status?: string // "READY"
   statusColorClass?: string // "bg-cyan-100 text-cyan-700"
+  requiresAuth?: boolean // 로그인 안 했으면 이 라우트로 진입 자체를 막고 /login으로 보낼지 여부
 }
 
 export const appMainRoutes = [
@@ -137,6 +138,7 @@ export const appMainRoutes = [
               moduleName: "Daily Log",
               status: "ACTIVE",
               statusColorClass: "bg-indigo-100 text-indigo-700",
+              requiresAuth: true,
             },
           },
         ],
