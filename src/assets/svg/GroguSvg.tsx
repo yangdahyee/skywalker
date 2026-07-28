@@ -1,10 +1,11 @@
 interface GroguIconProps {
   size?: number // 외부에서 크기를 조절할 수 있는 옵션 (기본값 96)
+  className?: string // 반응형 크기 등 CSS로 덮어쓸 때 사용 (width/height 속성보다 우선 적용됨)
 }
 
-export default function GroguSvg({ size = 96 }: GroguIconProps) {
+export default function GroguSvg({ size = 96, className = "" }: GroguIconProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ imageRendering: "pixelated" }}>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className={className} style={{ imageRendering: "pixelated" }}>
       {/* 1. 양쪽 귀 */}
       {/* 왼쪽 귀 안감 & 피부 */}
       <path d="M1 10h4v1H1v-1zm2 1h3v1H3v-1zm2 1h2v1H5v-1zm2 1h1v1H7v-1z" fill="#fca5a5" />

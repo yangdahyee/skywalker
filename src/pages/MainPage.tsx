@@ -19,26 +19,26 @@ export default function MainPage() {
   const menuRoutes = layoutRoutes.filter((route) => (route.handle as RouteHandleMeta)?.isMenu)
 
   return (
-    // 배경판: 모바일 환경에서 대시보드가 길어질 때를 대비해 md 미만에서는 스크롤이 가능하도록 구조 보완
-    <div className="relative flex min-h-screen md:h-screen w-full bg-slate-800 flex-col items-center justify-between overflow-y-auto md:overflow-hidden font-mono text-slate-900">
-      {/* UPPER ZONE: 전방 콕핏 유리창 (그로구 코어) */}
-      <div className="flex-1 flex flex-col items-center justify-center text-center space-y-3 pointer-events-auto select-none relative w-full py-12 md:py-0">
+    // 배경판: h-dvh로 화면 전체를 고정(모바일 주소창 접힘/펼침에 흔들리지 않도록 100vh 대신 100dvh 사용). 히어로는 shrink-0로 고정, 카드 그리드만 내부 스크롤
+    <div className="relative flex h-dvh w-full bg-slate-800 flex-col items-center overflow-hidden font-mono text-slate-900">
+      {/* UPPER ZONE: 전방 콕핏 유리창 (그로구 코어) - shrink-0으로 카드 개수와 무관하게 항상 고정 크기 유지 */}
+      <div className="shrink-0 flex flex-col items-center justify-center text-center gap-1.5 sm:gap-2 md:gap-3 pointer-events-auto select-none relative w-full py-5 sm:py-7 md:py-10">
         {/* 미세한 콕핏 타깃 조준선 가이드 - 모바일에서는 조금 더 작게 조절 */}
-        <div className="absolute w-36 h-36 md:w-48 md:h-48 border-2 border-dashed border-slate-600/30 rounded-full animate-[spin_60s_linear_infinite] pointer-events-none" />
+        <div className="absolute w-24 h-24 sm:w-32 sm:h-32 md:w-48 md:h-48 border-2 border-dashed border-slate-600/30 rounded-full animate-[spin_60s_linear_infinite] pointer-events-none" />
         <div className="animate-bounce duration-1000 filter drop-shadow-[0_4px_6px_rgba(0,0,0,0.3)]">
           <div className="hover:scale-110 active:scale-95 transition-transform duration-200 cursor-pointer">
-            <GroguSvg size={114} />
+            <GroguSvg size={114} className="w-16 h-16 sm:w-20 sm:h-20 md:w-28 md:h-28" />
           </div>
         </div>
 
         <div className="space-y-1">
-          <h1 className="text-3xl md:text-4xl font-black tracking-widest text-stone-100 drop-shadow-[0_3px_0px_rgba(15,23,42,1)]">SKYWALKER</h1>
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-widest text-stone-100 drop-shadow-[0_3px_0px_rgba(15,23,42,1)]">SKYWALKER</h1>
           <p className="text-[11px] text-emerald-400 font-bold tracking-widest">Grogu is cute.</p>
         </div>
       </div>
 
-      {/* LOWER ZONE: 하단 물리 제어 데스크 대시보드 */}
-      <div className="relative z-10 w-full bg-purple-100 border-t-4 border-slate-900 py-8 px-4 md:py-16 md:px-6 shadow-[0_-8px_0px_0px_rgba(15,23,42,0.15)] pointer-events-auto flex flex-col items-center mt-auto">
+      {/* LOWER ZONE: 남은 높이를 전부 차지(flex-1 min-h-0). 배지는 절대 배치로 패널 경계에 계속 걸쳐 있고, 카드 그리드만 그 아래에서 독립적으로 스크롤 */}
+      <div className="relative z-10 w-full flex-1 min-h-0 bg-linear-to-b from-purple-50 to-purple-100 border-t-4 border-slate-900 shadow-[0_-8px_0px_0px_rgba(15,23,42,0.15)] pointer-events-auto flex flex-col items-center">
         {/* 패널 중앙 제어용 장식 바 */}
         <div className="absolute -top-4 left-1/2 -translate-x-1/2 flex items-center gap-2 md:gap-4 whitespace-nowrap z-30 select-none">
           {isLoggedIn ? (
@@ -79,13 +79,14 @@ export default function MainPage() {
           )}
         </div>
 
-        {/* 모바일에서는 가로폭에 맞게 1줄 정렬, 태블릿 이상부터 정렬되도록 max-w 및 gap 최적화 */}
-        <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-4 md:gap-8 max-w-7xl w-full">
-          {" "}
-          {/* max-w-4xl 에서 max-w-7xl로 수정 */}
-          {menuRoutes.map((route) => (
-            <DashboardCard key={route.path} routePath={route.path || "/"} meta={route.handle as RouteHandleMeta} />
-          ))}
+        {/* 카드 영역: 스크롤 대신 남은 고정 높이를 꽉 채우고, 그 안에서 grid가 행 개수만큼 알아서 등분 */}
+        <div className="flex-1 min-h-0 w-full overflow-hidden px-4 md:px-6 pt-9 sm:pt-10 md:pt-14 pb-4 md:pb-6">
+          {/* auto-rows-fr: 카드 개수(행 수)가 늘어나도 하드코딩 없이 남은 높이를 균등하게 나눠 가짐 → 스크롤 대신 카드가 알아서 작아짐 */}
+          <div className="grid grid-cols-2 md:grid-cols-4 auto-rows-fr gap-2 sm:gap-3 md:gap-5 max-w-5xl w-full h-full mx-auto">
+            {menuRoutes.map((route) => (
+              <DashboardCard key={route.path} routePath={route.path || "/"} meta={route.handle as RouteHandleMeta} />
+            ))}
+          </div>
         </div>
       </div>
     </div>
