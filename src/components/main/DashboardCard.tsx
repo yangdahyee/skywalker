@@ -25,7 +25,7 @@ export default function DashboardCard({ routePath, meta }: DashboardCardProps) {
   return (
     <div
       onClick={handleClick}
-      className="group/panel flex flex-col items-center justify-center gap-0.5 p-1.5 sm:p-3 md:p-4 relative select-none transition-all duration-300 w-full h-full min-h-0 overflow-hidden cursor-pointer"
+      className="group/panel flex flex-col items-center justify-center gap-0.5 p-1.5 sm:p-3 md:p-4 relative select-none transition-all duration-300 w-full md:w-40 aspect-4/5 max-h-full overflow-hidden cursor-pointer"
     >
       {/* 1. 배경 장식: 상시 은은한 가이드라인 (Hover 시 네온 인디고 및 인쇄 광원 증폭) */}
       <div className="absolute inset-0 border border-indigo-500/15 bg-indigo-500/[0.01] rounded-xl pointer-events-none transition-all duration-300 group-hover/panel:border-indigo-500/40 group-hover/panel:bg-indigo-500/[0.04] group-hover/panel:shadow-[inset_0_0_12px_rgba(99,102,241,0.12)]" />
@@ -41,7 +41,7 @@ export default function DashboardCard({ routePath, meta }: DashboardCardProps) {
       <div className="relative z-10 p-0.5 sm:p-1 md:p-2 shrink-0 transition-transform duration-300 ease-out group-hover/panel:-translate-y-1">
         {/* 상시 작동 백그라운드 홀로그램 아우라 -> Hover 시 2xl 및 인디고 컬러 증폭 */}
         <div className="absolute inset-0 bg-indigo-500/10 rounded-full blur-xl animate-pulse duration-[4000ms] transition-all group-hover/panel:bg-indigo-400/25 group-hover/panel:blur-2xl" />
-        <OrbitPlanet to={routePath || "/"} label="" iconClassName="w-8 h-8 sm:w-11 sm:h-11 md:w-16 md:h-16 lg:w-[76px] lg:h-[76px]" />
+        <OrbitPlanet to={routePath || "/"} label="" iconClassName="w-8 h-8 sm:w-11 sm:h-11 md:w-16 md:h-16" />
       </div>
       {/* 3. 테크니컬 모듈 텍스트 레이아웃 */}
       <div className="text-center z-10 min-w-0 w-full">

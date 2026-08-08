@@ -21,19 +21,19 @@ export default function MainPage() {
   return (
     // 배경판: h-dvh로 화면 전체를 고정(모바일 주소창 접힘/펼침에 흔들리지 않도록 100vh 대신 100dvh 사용). 히어로는 shrink-0로 고정, 카드 그리드만 내부 스크롤
     <div className="relative flex h-dvh w-full bg-slate-800 flex-col items-center overflow-hidden font-mono text-slate-900">
-      {/* UPPER ZONE: 전방 콕핏 유리창 (그로구 코어) - shrink-0으로 카드 개수와 무관하게 항상 고정 크기 유지 */}
-      <div className="shrink-0 flex flex-col items-center justify-center text-center gap-1.5 sm:gap-2 md:gap-3 pointer-events-auto select-none relative w-full py-5 sm:py-7 md:py-10">
+      {/* UPPER ZONE: 전방 콕핏 유리창 (그로구 코어) - shrink-0으로 카드 개수와 무관하게 항상 고정 크기 유지. 데스크탑에서는 카드 영역을 줄인 만큼 그로구 존을 더 키워서 존재감을 살림 */}
+      <div className="shrink-0 flex flex-col items-center justify-center text-center gap-1.5 sm:gap-2 md:gap-4 pointer-events-auto select-none relative w-full py-5 sm:py-7 md:py-14">
         {/* 미세한 콕핏 타깃 조준선 가이드 - 모바일에서는 조금 더 작게 조절 */}
-        <div className="absolute w-24 h-24 sm:w-32 sm:h-32 md:w-48 md:h-48 border-2 border-dashed border-slate-600/30 rounded-full animate-[spin_60s_linear_infinite] pointer-events-none" />
+        <div className="absolute w-24 h-24 sm:w-32 sm:h-32 md:w-64 md:h-64 border-2 border-dashed border-slate-600/30 rounded-full animate-[spin_60s_linear_infinite] pointer-events-none" />
         <div className="animate-bounce duration-1000 filter drop-shadow-[0_4px_6px_rgba(0,0,0,0.3)]">
           <div className="hover:scale-110 active:scale-95 transition-transform duration-200 cursor-pointer">
-            <GroguSvg size={114} className="w-16 h-16 sm:w-20 sm:h-20 md:w-28 md:h-28" />
+            <GroguSvg size={114} className="w-16 h-16 sm:w-20 sm:h-20 md:w-40 md:h-40" />
           </div>
         </div>
 
         <div className="space-y-1">
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-widest text-stone-100 drop-shadow-[0_3px_0px_rgba(15,23,42,1)]">SKYWALKER</h1>
-          <p className="text-[11px] text-emerald-400 font-bold tracking-widest">Grogu is cute.</p>
+          <h1 className="text-2xl sm:text-3xl md:text-5xl font-black tracking-widest text-stone-100 drop-shadow-[0_3px_0px_rgba(15,23,42,1)]">SKYWALKER</h1>
+          <p className="text-[11px] md:text-sm text-emerald-400 font-bold tracking-widest">Grogu is cute.</p>
         </div>
       </div>
 
@@ -80,9 +80,14 @@ export default function MainPage() {
         </div>
 
         {/* 카드 영역: 스크롤 대신 남은 고정 높이를 꽉 채우고, 그 안에서 grid가 행 개수만큼 알아서 등분 */}
-        <div className="flex-1 min-h-0 w-full overflow-hidden px-4 md:px-6 pt-9 sm:pt-10 md:pt-14 pb-4 md:pb-6">
-          {/* auto-rows-fr: 카드 개수(행 수)가 늘어나도 하드코딩 없이 남은 높이를 균등하게 나눠 가짐 → 스크롤 대신 카드가 알아서 작아짐 */}
-          <div className="grid grid-cols-2 md:grid-cols-4 auto-rows-fr gap-2 sm:gap-3 md:gap-5 max-w-5xl w-full h-full mx-auto">
+        <div className="flex-1 min-h-0 w-full overflow-hidden px-4 md:px-6 pt-9 sm:pt-10 md:pt-14 pb-4 md:pb-6 flex items-center justify-center">
+          {/*
+            모바일(grid): auto-rows-fr로 남은 높이를 균등하게 나눠 카드가 알아서 작아짐. 2열에서 홀수로 남는 마지막 카드는
+            2칸을 차지시킨 뒤 카드 폭 자체는 절반으로 눌러서(max-w) 가운데 정렬 → 마지막 줄이 한쪽으로 치우치는 것 방지.
+            데스크탑(md~, flex): 컨테이너 폭에 맞춰 카드를 억지로 늘리거나 줄이지 않고, 카드를 고정 크기(DashboardCard의 md:w-*)로
+            둔 채 justify-center로 묶음 전체를 가운데 정렬 → 카드 5개가 필요한 만큼만 폭을 차지해서 좌우 여백이 과하게 넓어지지 않음
+          */}
+          <div className="grid md:flex grid-cols-2 md:flex-wrap flex-wrap auto-rows-fr gap-3 sm:gap-4 md:gap-6 w-full max-h-full items-center justify-center max-md:[&>*:last-child:nth-child(odd)]:col-span-2 max-md:[&>*:last-child:nth-child(odd)]:max-w-[50%] max-md:[&>*:last-child:nth-child(odd)]:mx-auto">
             {menuRoutes.map((route) => (
               <DashboardCard key={route.path} routePath={route.path || "/"} meta={route.handle as RouteHandleMeta} />
             ))}
