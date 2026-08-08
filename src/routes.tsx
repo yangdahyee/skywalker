@@ -14,7 +14,6 @@ import HoloChatPage from "./pages/HoloChatPage"
 import TodoPage from "./pages/TodoPage"
 import FocusTimerPage from "./pages/FocusTimerPage"
 import ErrorPage from "./pages/ErrorPage"
-//import LuckyTicketPage from "./pages/LuckyTicketPage"
 
 export interface RouteHandleMeta {
   transition: string
@@ -115,17 +114,12 @@ export const appMainRoutes = [
               statusColorClass: "bg-yellow-100 text-yellow-700",
             },
           },
-          // {
-          //   path: "/ticket",
-          //   element: <LuckyTicketPage />,
-          //   handle: { transition: "random" },
-          // },
           {
             path: "/community",
             element: <CommunityPage />,
             handle: {
               transition: "random",
-              isMenu: true,
+              // 메뉴(대시보드 카드/데스크탑 메뉴)에서는 제거, URL로만 접근 가능
               label: "SYS_07",
               moduleName: "Community",
               status: "MONITORING",
@@ -137,7 +131,7 @@ export const appMainRoutes = [
             element: <TodoPage />,
             handle: {
               transition: "random",
-              isMenu: true,
+              // 메뉴(대시보드 카드/데스크탑 메뉴)에서는 제거, URL로만 접근 가능
               label: "SYS_08",
               moduleName: "Daily Log",
               status: "ACTIVE",
@@ -150,7 +144,7 @@ export const appMainRoutes = [
             element: <FocusTimerPage />,
             handle: {
               transition: "random",
-              isMenu: true,
+              // 메뉴(대시보드 카드/데스크탑 메뉴)에서는 제거, URL로만 접근 가능
               label: "SYS_09",
               moduleName: "Focus Timer",
               status: "ACTIVE",

@@ -71,7 +71,7 @@ export default function MenuModal({ onClose }: MenuModalProps) {
 
         {/* 윈도우 폴더 내부 링크 보드 */}
         <div className="p-4 bg-[#FDF2E9] bg-[linear-gradient(to_right,#EDD9C4_1px,transparent_1px),linear-gradient(to_bottom,#EDD9C4_1px,transparent_1px)] bg-[size:1.5rem_1.5rem] min-h-[220px] grid grid-cols-4 gap-2 items-start">
-          {/* 링크 4: 메인 기지 홈 화면 이동 (/) */}
+          {/* 링크 1: 메인 기지 홈 화면 이동 (/) */}
           <div
             onClick={() => handleNavigate("/")}
             className="flex flex-col items-center p-3 border-2 border-dashed border-transparent hover:border-slate-900 hover:bg-[#FFFDF9] rounded-xl cursor-pointer transition-all group"
@@ -84,24 +84,6 @@ export default function MenuModal({ onClose }: MenuModalProps) {
             </div>
             <span className="text-[9px] font-black mt-2 text-slate-800 bg-white border border-slate-900 px-1 py-0.5 rounded shadow-[1px_1px_0px_rgba(0,0,0,1)] text-center w-full truncate">
               메인 기지
-            </span>
-          </div>
-
-          {/* 링크 1: 디자인 참고 */}
-          <div
-            onClick={() => handleNavigate("/design")}
-            className="flex flex-col items-center p-3 border-2 border-dashed border-transparent hover:border-slate-900 hover:bg-[#FFFDF9] rounded-xl cursor-pointer transition-all group"
-          >
-            <div className="w-11 h-11 text-[#FFC5D3] group-hover:scale-110 transition-transform filter drop-shadow-[2px_2px_0px_rgba(0,0,0,1)]">
-              <svg viewBox="0 0 100 100" className="w-full h-full">
-                <path d="M 20,10 L 65,10 L 80,25 L 80,90 L 20,90 Z" fill="#FFC5D3" stroke="#1A1A1A" strokeWidth="4" />
-                <polygon points="65,10 65,25 80,25" fill="#FFFDF9" stroke="#1A1A1A" strokeWidth="3" />
-                <line x1="32" y1="45" x2="68" y2="45" stroke="#1A1A1A" strokeWidth="4" strokeLinecap="round" />
-                <line x1="32" y1="60" x2="55" y2="60" stroke="#1A1A1A" strokeWidth="4" strokeLinecap="round" />
-              </svg>
-            </div>
-            <span className="text-[9px] font-black mt-2 text-slate-800 bg-white border border-slate-900 px-1 py-0.5 rounded shadow-[1px_1px_0px_rgba(0,0,0,1)] text-center w-full truncate">
-              디자인 참고
             </span>
           </div>
 
@@ -140,7 +122,7 @@ export default function MenuModal({ onClose }: MenuModalProps) {
             </span>
           </div>
 
-          {/* 링크 4: 스탑워치 */}
+          {/* 링크 4 : 스탑워치 */}
           <div
             onClick={() => handleNavigate("/stopwatch")}
             className="flex flex-col items-center p-3 border-2 border-dashed border-transparent hover:border-slate-900 hover:bg-[#FFFDF9] rounded-xl cursor-pointer transition-all group"
@@ -176,40 +158,27 @@ export default function MenuModal({ onClose }: MenuModalProps) {
             </span>
           </div>
 
-          {/* 링크 6: 데일리 로그(투두 + 회고) - 로그인 전용이라 미리 확인 후 아니면 바로 로그인으로 보냄 (페이지 트랜지션 중복 재생 방지) */}
+          {/* 링크 6: 홀로챗 */}
           <div
-            onClick={() => handleNavigate(isLoggedIn ? "/todo" : "/login")}
+            onClick={() => handleNavigate("/holo")}
             className="flex flex-col items-center p-3 border-2 border-dashed border-transparent hover:border-slate-900 hover:bg-[#FFFDF9] rounded-xl cursor-pointer transition-all group"
           >
-            <div className="w-11 h-11 text-[#a5b4fc] group-hover:scale-110 transition-transform filter drop-shadow-[2px_2px_0px_rgba(0,0,0,1)]">
+            <div className="w-11 h-11 text-[#7dd3fc] group-hover:scale-110 transition-transform filter drop-shadow-[2px_2px_0px_rgba(0,0,0,1)]">
               <svg viewBox="0 0 100 100" className="w-full h-full">
-                <rect x="18" y="12" width="64" height="76" fill="#a5b4fc" stroke="#1A1A1A" strokeWidth="4" rx="4" />
-                <rect x="30" y="30" width="12" height="12" fill="#FFFDF9" stroke="#1A1A1A" strokeWidth="3" />
-                <line x1="48" y1="36" x2="70" y2="36" stroke="#1A1A1A" strokeWidth="4" strokeLinecap="round" />
-                <rect x="30" y="52" width="12" height="12" fill="#FFFDF9" stroke="#1A1A1A" strokeWidth="3" />
-                <line x1="48" y1="58" x2="70" y2="58" stroke="#1A1A1A" strokeWidth="4" strokeLinecap="round" />
+                <path
+                  d="M 18,15 L 82,15 Q 90,15 90,23 L 90,60 Q 90,68 82,68 L 45,68 L 25,88 L 25,68 L 18,68 Q 10,68 10,60 L 10,23 Q 10,15 18,15 Z"
+                  fill="#7dd3fc"
+                  stroke="#1A1A1A"
+                  strokeWidth="4"
+                  strokeLinejoin="round"
+                />
+                <circle cx="32" cy="41" r="4" fill="#1A1A1A" />
+                <circle cx="50" cy="41" r="4" fill="#1A1A1A" />
+                <circle cx="68" cy="41" r="4" fill="#1A1A1A" />
               </svg>
             </div>
             <span className="text-[9px] font-black mt-2 text-slate-800 bg-white border border-slate-900 px-1 py-0.5 rounded shadow-[1px_1px_0px_rgba(0,0,0,1)] text-center w-full truncate">
-              데일리 로그
-            </span>
-          </div>
-
-          {/* 링크 7: 집중 타이머(뽀모도로) - 로그인 전용이라 미리 확인 후 아니면 바로 로그인으로 보냄 */}
-          <div
-            onClick={() => handleNavigate(isLoggedIn ? "/focus" : "/login")}
-            className="flex flex-col items-center p-3 border-2 border-dashed border-transparent hover:border-slate-900 hover:bg-[#FFFDF9] rounded-xl cursor-pointer transition-all group"
-          >
-            <div className="w-11 h-11 text-[#fdba74] group-hover:scale-110 transition-transform filter drop-shadow-[2px_2px_0px_rgba(0,0,0,1)]">
-              <svg viewBox="0 0 100 100" className="w-full h-full">
-                <circle cx="50" cy="55" r="34" fill="#fdba74" stroke="#1A1A1A" strokeWidth="4" />
-                <line x1="50" y1="55" x2="50" y2="32" stroke="#1A1A1A" strokeWidth="4" strokeLinecap="round" />
-                <line x1="50" y1="55" x2="66" y2="60" stroke="#1A1A1A" strokeWidth="4" strokeLinecap="round" />
-                <rect x="40" y="10" width="20" height="8" fill="#FFFDF9" stroke="#1A1A1A" strokeWidth="3" rx="2" />
-              </svg>
-            </div>
-            <span className="text-[9px] font-black mt-2 text-slate-800 bg-white border border-slate-900 px-1 py-0.5 rounded shadow-[1px_1px_0px_rgba(0,0,0,1)] text-center w-full truncate">
-              집중 타이머
+              홀로챗
             </span>
           </div>
 
@@ -276,7 +245,7 @@ export default function MenuModal({ onClose }: MenuModalProps) {
         {/* 하단 시스템 인포 영역 장식용 패널 유지 */}
         <div className="bg-slate-900 border-t-2 rounded-xl border-slate-950 p-2 text-[8px] font-bold text-slate-500 flex justify-between px-4">
           <span>SYSTEM: GLOBAL_NAV_ACTIVE</span>
-          <span>ITEMS: {isLoggedIn ? "9" : "10"}</span>
+          <span>ITEMS: {isLoggedIn ? "7" : "8"}</span>
         </div>
       </div>
     </div>
