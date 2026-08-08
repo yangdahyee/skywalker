@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react"
+import React, { useState, useEffect, useLayoutEffect, useRef } from "react"
 import { useAuthStore } from "../store/useAuthStore"
 import { useFetchPosts } from "../hooks/queries/use-fetch-posts"
 import { useCreatePost } from "../hooks/mutations/use-posts-mutation"
@@ -8,6 +8,14 @@ import { useAlertDialog } from "../hooks/useAlertDialog"
 import { useRequireLogin } from "../hooks/useRequireLogin"
 import MenuModal from "../components/common/MenuModal"
 import AlertDialog from "../components/common/AlertDialog"
+
+// 무전 로그 타임스탬프를 채팅창 느낌의 "M/D HH:mm" 짧은 표기로 변환
+const formatTransmitTime = (iso: string) => {
+  const date = new Date(iso)
+  const hh = String(date.getHours()).padStart(2, "0")
+  const mm = String(date.getMinutes()).padStart(2, "0")
+  return `${date.getMonth() + 1}/${date.getDate()} ${hh}:${mm}`
+}
 
 export default function HoloChatPage() {
   const queryClient = useQueryClient()
@@ -20,7 +28,8 @@ export default function HoloChatPage() {
   const [content, setContent] = useState("")
   const [chargeLevel, setChargeLevel] = useState(0) // 주파수 동력 게이지 (0 ~ 100)
   const [isGlitching, setIsGlitching] = useState(false) // 글리치 빔 연출 트리거
-  const chatEndRef = useRef<HTMLDivElement>(null)
+  const chatScrollRef = useRef<HTMLDivElement>(null) // 메시지 목록 스크롤 컨테이너 자체 (3D 기울임 때문에 scrollIntoView 대신 scrollTop을 직접 제어)
+  const hasScrolledOnEntryRef = useRef(false) // 진입 시 최초 1회는 애니메이션 없이 즉시 맨 아래로 고정하기 위한 플래그
 
   // 글로벌 메뉴 모달 제어용 상태
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -62,10 +71,21 @@ export default function HoloChatPage() {
     )
   }
 
-  // 최신 무전이 오면 스크롤을 아래로 슥 밀어주기
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" })
-  }, [posts])
+  // 최신 무전이 오면 스크롤을 아래로 슥 밀어주기. 단, 페이지에 처음 들어왔을 때(최초 로딩 완료 시점)는
+  // 위에서부터 스르륵 내려오는 게 보이지 않도록 애니메이션 없이 즉시 맨 아래에 위치시키고,
+  // 그 이후 새 무전이 도착할 때만 부드럽게 스크롤
+  useLayoutEffect(() => {
+    if (isLoading || !posts) return
+    const scroller = chatScrollRef.current
+    if (!scroller) return
+
+    if (!hasScrolledOnEntryRef.current) {
+      scroller.scrollTop = scroller.scrollHeight
+      hasScrolledOnEntryRef.current = true
+    } else {
+      scroller.scrollTo({ top: scroller.scrollHeight, behavior: "smooth" })
+    }
+  }, [posts, isLoading])
 
   // ❌ 무전 송신 버튼 클릭
   const handleTransmit = (e: React.FormEvent) => {
@@ -167,7 +187,10 @@ export default function HoloChatPage() {
           <div className="absolute bottom-2 right-2 w-3 h-3 border-b-2 border-r-2 border-[#1A3A4B]/40 pointer-events-none" />
 
           {/* 리스트 스캔 스크린 */}
-          <div className="flex-1 overflow-y-auto custom-blueprint-scroll space-y-4 p-4 md:p-6 pr-2 flex flex-col z-10 bg-[radial-gradient(#1a3a4b_0.5px,transparent_0.5px)] bg-[size:12px_12px] bg-opacity-[0.02]">
+          <div
+            ref={chatScrollRef}
+            className="flex-1 overflow-y-auto custom-blueprint-scroll space-y-4 p-4 md:p-6 pr-2 flex flex-col z-10 bg-[radial-gradient(#1a3a4b_0.5px,transparent_0.5px)] bg-[size:12px_12px] bg-opacity-[0.02]"
+          >
             {isLoading ? (
               <div className="flex-1 flex flex-col items-center justify-center text-xs font-black tracking-widest text-[#1A3A4B] animate-pulse gap-2">
                 <span>📟 DATAPAD_SYNCING: STREAMING HOLO-LOGS...</span>
@@ -191,13 +214,14 @@ export default function HoloChatPage() {
                       >
                         {post.content}
                       </div>
+                      {/* 채팅창 느낌의 전송 시각 타임스탬프 */}
+                      <span className="text-[8px] font-bold text-[#1A3A4B]/40 px-1">{formatTransmitTime(post.created_at)}</span>
                     </div>
                   )
                 })
             ) : (
               <div className="flex-1 flex items-center justify-center text-[11px] font-bold text-[#1A3A4B]/50 tracking-wider">📭 NO INCOMING TRANSMISSIONS IN THIS SECTOR.</div>
             )}
-            <div ref={chatEndRef} />
           </div>
         </div>
       </div>
