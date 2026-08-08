@@ -82,12 +82,12 @@ export default function MainPage() {
         {/* 카드 영역: 스크롤 대신 남은 고정 높이를 꽉 채우고, 그 안에서 grid가 행 개수만큼 알아서 등분 */}
         <div className="flex-1 min-h-0 w-full overflow-hidden px-4 md:px-6 pt-9 sm:pt-10 md:pt-14 pb-4 md:pb-6 flex items-center justify-center">
           {/*
-            모바일(grid): auto-rows-fr로 남은 높이를 균등하게 나눠 카드가 알아서 작아짐. 2열에서 홀수로 남는 마지막 카드는
-            2칸을 차지시킨 뒤 카드 폭 자체는 절반으로 눌러서(max-w) 가운데 정렬 → 마지막 줄이 한쪽으로 치우치는 것 방지.
+            모바일(grid): 2열로 욱여넣으면 카드가 작고 답답해 보여서 1열로 풀고, auto-rows-fr + h-full로
+            남은 높이를 5줄이 알아서 나눠 갖게 함 → 가로로 길쭉한 리스트 줄 형태(DashboardCard가 md 미만에선 flex-row)
             데스크탑(md~, flex): 컨테이너 폭에 맞춰 카드를 억지로 늘리거나 줄이지 않고, 카드를 고정 크기(DashboardCard의 md:w-*)로
             둔 채 justify-center로 묶음 전체를 가운데 정렬 → 카드 5개가 필요한 만큼만 폭을 차지해서 좌우 여백이 과하게 넓어지지 않음
           */}
-          <div className="grid md:flex grid-cols-2 md:flex-wrap flex-wrap auto-rows-fr gap-3 sm:gap-4 md:gap-6 w-full max-h-full items-center justify-center max-md:[&>*:last-child:nth-child(odd)]:col-span-2 max-md:[&>*:last-child:nth-child(odd)]:max-w-[50%] max-md:[&>*:last-child:nth-child(odd)]:mx-auto">
+          <div className="grid md:flex grid-cols-1 md:flex-wrap auto-rows-fr gap-3 sm:gap-4 md:gap-6 w-full h-full md:h-auto max-h-full items-center justify-center">
             {menuRoutes.map((route) => (
               <DashboardCard key={route.path} routePath={route.path || "/"} meta={route.handle as RouteHandleMeta} />
             ))}
