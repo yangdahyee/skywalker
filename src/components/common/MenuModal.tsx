@@ -87,60 +87,7 @@ export default function MenuModal({ onClose }: MenuModalProps) {
             </span>
           </div>
 
-          {/* 링크 2: 간식 타임 */}
-          <div
-            onClick={() => handleNavigate("/game")}
-            className="flex flex-col items-center p-3 border-2 border-dashed border-transparent hover:border-slate-900 hover:bg-[#FFFDF9] rounded-xl cursor-pointer transition-all group"
-          >
-            <div className="w-11 h-11 text-[#C5B4E3] group-hover:scale-110 transition-transform filter drop-shadow-[2px_2px_0px_rgba(0,0,0,1)]">
-              <svg viewBox="0 0 100 100" className="w-full h-full">
-                <path d="M 20,10 L 65,10 L 80,25 L 80,90 L 20,90 Z" fill="#C5B4E3" stroke="#1A1A1A" strokeWidth="4" />
-                <polygon points="65,10 65,25 80,25" fill="#FFFDF9" stroke="#1A1A1A" strokeWidth="3" />
-                <line x1="32" y1="45" x2="68" y2="45" stroke="#1A1A1A" strokeWidth="4" strokeLinecap="round" />
-                <line x1="32" y1="60" x2="55" y2="60" stroke="#1A1A1A" strokeWidth="4" strokeLinecap="round" />
-              </svg>
-            </div>
-            <span className="text-[9px] font-black mt-2 text-slate-800 bg-white border border-slate-900 px-1 py-0.5 rounded shadow-[1px_1px_0px_rgba(0,0,0,1)] text-center w-full truncate">
-              간식 타임
-            </span>
-          </div>
-
-          {/* 링크 3: 그로구 픽 */}
-          <div
-            onClick={() => handleNavigate("/cartoon")}
-            className="flex flex-col items-center p-3 border-2 border-dashed border-transparent hover:border-slate-900 hover:bg-[#FFFDF9] rounded-xl cursor-pointer transition-all group"
-          >
-            <div className="w-11 h-11 text-[#FF6B6B] group-hover:scale-110 transition-transform filter drop-shadow-[2px_2px_0px_rgba(0,0,0,1)]">
-              <svg viewBox="0 0 100 100" className="w-full h-full">
-                <rect x="15" y="20" width="70" height="60" fill="#FF6B6B" stroke="#1A1A1A" strokeWidth="4" rx="4" />
-                <path d="M 25,35 Q 50,65 75,35" fill="none" stroke="#FFF" strokeWidth="4" />
-                <circle cx="50" cy="55" r="5" fill="#FFD166" stroke="#1A1A1A" strokeWidth="2" />
-              </svg>
-            </div>
-            <span className="text-[9px] font-black mt-2 text-slate-800 bg-white border border-slate-900 px-1 py-0.5 rounded shadow-[1px_1px_0px_rgba(0,0,0,1)] text-center w-full truncate">
-              그로구 픽
-            </span>
-          </div>
-
-          {/* 링크 4 : 스탑워치 */}
-          <div
-            onClick={() => handleNavigate("/stopwatch")}
-            className="flex flex-col items-center p-3 border-2 border-dashed border-transparent hover:border-slate-900 hover:bg-[#FFFDF9] rounded-xl cursor-pointer transition-all group"
-          >
-            <div className="w-11 h-11 text-[#c9ff6b] group-hover:scale-110 transition-transform filter drop-shadow-[2px_2px_0px_rgba(0,0,0,1)]">
-              <svg viewBox="0 0 100 100" className="w-full h-full">
-                <path d="M 20,10 L 65,10 L 80,25 L 80,90 L 20,90 Z" fill="#c9ff6b" stroke="#1A1A1A" strokeWidth="4" />
-                <polygon points="65,10 65,25 80,25" fill="#FFFDF9" stroke="#1A1A1A" strokeWidth="3" />
-                <line x1="32" y1="45" x2="68" y2="45" stroke="#1A1A1A" strokeWidth="4" strokeLinecap="round" />
-                <line x1="32" y1="60" x2="55" y2="60" stroke="#1A1A1A" strokeWidth="4" strokeLinecap="round" />
-              </svg>
-            </div>
-            <span className="text-[9px] font-black mt-2 text-slate-800 bg-white border border-slate-900 px-1 py-0.5 rounded shadow-[1px_1px_0px_rgba(0,0,0,1)] text-center w-full truncate">
-              스탑워치
-            </span>
-          </div>
-
-          {/* 링크 5 : 다크 초코 물고기 */}
+          {/* 링크 2: 다크 초코 물고기 (아래 순서는 MainPage 대시보드 카드에 노출되는 순서와 동일하게 정렬) */}
           <div
             onClick={() => handleNavigate("/fish")}
             className="flex flex-col items-center p-3 border-2 border-dashed border-transparent hover:border-slate-900 hover:bg-[#FFFDF9] rounded-xl cursor-pointer transition-all group"
@@ -155,6 +102,77 @@ export default function MenuModal({ onClose }: MenuModalProps) {
             </div>
             <span className="text-[9px] font-black mt-2 text-slate-800 bg-white border border-slate-900 px-1 py-0.5 rounded shadow-[1px_1px_0px_rgba(0,0,0,1)] text-center w-full truncate">
               초코 피시
+            </span>
+          </div>
+
+          {/* 링크 3: 그로구 픽 (/cartoon 실제 내용 = X-wing이 행성 사이를 날아다니는 스크롤 장면 → 미니 스타파이터 모양) */}
+          <div
+            onClick={() => handleNavigate("/cartoon")}
+            className="flex flex-col items-center p-3 border-2 border-dashed border-transparent hover:border-slate-900 hover:bg-[#FFFDF9] rounded-xl cursor-pointer transition-all group"
+          >
+            <div className="w-11 h-11 text-[#FF6B6B] group-hover:scale-110 transition-transform filter drop-shadow-[2px_2px_0px_rgba(0,0,0,1)]">
+              <svg viewBox="0 0 100 100" className="w-full h-full">
+                {/* 좌우 X자 날개 */}
+                <path d="M 38,50 L 12,32 L 12,48 L 38,62 Z" fill="#DCE1E9" stroke="#1A1A1A" strokeWidth="3.5" strokeLinejoin="round" />
+                <path d="M 38,50 L 12,68 L 12,52 L 38,38 Z" fill="#DCE1E9" stroke="#1A1A1A" strokeWidth="3.5" strokeLinejoin="round" />
+                <path d="M 62,50 L 88,32 L 88,48 L 62,62 Z" fill="#DCE1E9" stroke="#1A1A1A" strokeWidth="3.5" strokeLinejoin="round" />
+                <path d="M 62,50 L 88,68 L 88,52 L 62,38 Z" fill="#DCE1E9" stroke="#1A1A1A" strokeWidth="3.5" strokeLinejoin="round" />
+                {/* 동체 + 기수 */}
+                <path d="M 43,18 L 57,18 L 61,68 L 39,68 Z" fill="#F4F4F9" stroke="#1A1A1A" strokeWidth="3.5" strokeLinejoin="round" />
+                <path d="M 43,18 L 50,6 L 57,18 Z" fill="#FF6B6B" stroke="#1A1A1A" strokeWidth="3.5" strokeLinejoin="round" />
+                {/* 조종석 캐노피 */}
+                <path d="M 45,28 L 55,28 L 56,38 L 44,38 Z" fill="#334155" stroke="#1A1A1A" strokeWidth="2.5" strokeLinejoin="round" />
+              </svg>
+            </div>
+            <span className="text-[9px] font-black mt-2 text-slate-800 bg-white border border-slate-900 px-1 py-0.5 rounded shadow-[1px_1px_0px_rgba(0,0,0,1)] text-center w-full truncate">
+              그로구 픽
+            </span>
+          </div>
+
+          {/* 링크 4: 간식 타임 (/game 실제 내용 = 마카롱/개구리 간식을 받아내는 타임어택 게임 → 마카롱 모양) */}
+          <div
+            onClick={() => handleNavigate("/game")}
+            className="flex flex-col items-center p-3 border-2 border-dashed border-transparent hover:border-slate-900 hover:bg-[#FFFDF9] rounded-xl cursor-pointer transition-all group"
+          >
+            <div className="w-11 h-11 text-[#E8B979] group-hover:scale-110 transition-transform filter drop-shadow-[2px_2px_0px_rgba(0,0,0,1)]">
+              <svg viewBox="0 0 100 100" className="w-full h-full">
+                {/* 쿠키 반죽 원판 */}
+                <circle cx="50" cy="50" r="35" fill="#E8B979" stroke="#1A1A1A" strokeWidth="4" />
+                {/* 초코칩 */}
+                <circle cx="37" cy="37" r="5" fill="#6B4226" stroke="#1A1A1A" strokeWidth="1" />
+                <circle cx="60" cy="33" r="4.5" fill="#6B4226" stroke="#1A1A1A" strokeWidth="1" />
+                <circle cx="64" cy="60" r="5" fill="#6B4226" stroke="#1A1A1A" strokeWidth="1" />
+                <circle cx="35" cy="62" r="4.5" fill="#6B4226" stroke="#1A1A1A" strokeWidth="1" />
+                <circle cx="50" cy="50" r="4" fill="#6B4226" stroke="#1A1A1A" strokeWidth="1" />
+              </svg>
+            </div>
+            <span className="text-[9px] font-black mt-2 text-slate-800 bg-white border border-slate-900 px-1 py-0.5 rounded shadow-[1px_1px_0px_rgba(0,0,0,1)] text-center w-full truncate">
+              간식 타임
+            </span>
+          </div>
+
+          {/* 링크 5: 스탑워치 (실제 스톱워치 다이얼 모양) */}
+          <div
+            onClick={() => handleNavigate("/stopwatch")}
+            className="flex flex-col items-center p-3 border-2 border-dashed border-transparent hover:border-slate-900 hover:bg-[#FFFDF9] rounded-xl cursor-pointer transition-all group"
+          >
+            <div className="w-11 h-11 text-[#c9ff6b] group-hover:scale-110 transition-transform filter drop-shadow-[2px_2px_0px_rgba(0,0,0,1)]">
+              <svg viewBox="0 0 100 100" className="w-full h-full">
+                {/* 상단 크라운 버튼 + 사이드 버튼 */}
+                <line x1="50" y1="10" x2="50" y2="2" stroke="#1A1A1A" strokeWidth="4" strokeLinecap="round" />
+                <rect x="42" y="6" width="16" height="9" fill="#c9ff6b" stroke="#1A1A1A" strokeWidth="3.5" rx="2" />
+                <circle cx="76" cy="27" r="6" fill="#c9ff6b" stroke="#1A1A1A" strokeWidth="3.5" />
+                {/* 원형 본체 다이얼 */}
+                <circle cx="50" cy="58" r="34" fill="#c9ff6b" stroke="#1A1A1A" strokeWidth="4" />
+                <circle cx="50" cy="58" r="25" fill="#FFFDF9" stroke="#1A1A1A" strokeWidth="3" />
+                {/* 초침 / 분침 */}
+                <line x1="50" y1="58" x2="50" y2="40" stroke="#1A1A1A" strokeWidth="4" strokeLinecap="round" />
+                <line x1="50" y1="58" x2="63" y2="58" stroke="#1A1A1A" strokeWidth="4" strokeLinecap="round" />
+                <circle cx="50" cy="58" r="3.5" fill="#1A1A1A" />
+              </svg>
+            </div>
+            <span className="text-[9px] font-black mt-2 text-slate-800 bg-white border border-slate-900 px-1 py-0.5 rounded shadow-[1px_1px_0px_rgba(0,0,0,1)] text-center w-full truncate">
+              스탑워치
             </span>
           </div>
 
