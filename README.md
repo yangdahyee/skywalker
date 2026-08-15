@@ -28,10 +28,8 @@ React 19 + TypeScript + Vite 위에 GSAP/Framer Motion 애니메이션과 Supaba
 ### 🏠 메인 대시보드 — `/`
 로그인 상태에 따라 헤더가 바뀌는 콕핏 스타일 대시보드. 노출할 메뉴는 `routes.tsx`의 `handle.isMenu` 플래그 하나로 관리되고, 카드 개수가 바뀌어도 스크롤 없이 남은 공간을 자동으로 나눠 채운다.
 
-<img src="docs/screenshots/main-page-mobile.jpg" alt="모바일 메인 페이지" width="280" />
-
 ### 🐟 초코 피시 — `/fish`
-`@react-three/fiber` + `three.js`로 만든 미니 3D 어항. 마우스를 따라 물고기가 헤엄친다.
+`@react-three/fiber` + `three.js`로 만든 미니 3D 어항. 마우스를 따라 물고기가 시선을 움직인다.
 
 ![초코 피시](docs/screenshots/fish-page.jpg)
 
@@ -113,8 +111,3 @@ supabase/             # 테이블 스키마 SQL
 ## 📝 개발 기록
 
 기능을 왜 그렇게 만들었는지, 막혔던 문제를 어떻게 풀었는지는 커밋 단위가 아니라 `docs/` 아래 날짜별 기록으로 남기고 있다.
-
-- [2026-08-15 — 트렌치런 신설 / 스탑워치 리네임 / 메뉴 모달 아이콘](docs/2026-08-15-trench-run-stopwatch-rename-menu-icons.md)
-- [2026-08-08 — 메뉴 큐레이션 / 메인 페이지 레이아웃 / 홀로챗 개선](docs/2026-08-08-menu-curation-mainpage-holochat-polish.md)
-- [2026-07-28 — 메인 페이지 대시보드 레이아웃](docs/2026-07-28-mainpage-dashboard-layout.md)
-- [2026-07-27 — 그 외 초기 구현 기록들](docs/) (에러 바운더리, 공용 alert/로그인 가드, 포커스 타이머, 투두×Supabase, 페이지 전환 겹침 버그 등)
