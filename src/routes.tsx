@@ -6,7 +6,7 @@ import CartoonPage from "./pages/CartoonPage"
 import TrenchRunPage from "./pages/TrenchRunPage"
 import GroguGame from "./pages/GroguGame"
 import TransitionLayout from "./components/layout/TransitionLayout"
-import MandoPage from "./pages/MandoPage"
+import StopwatchPage from "./pages/StopwatchPage"
 import SignupPage from "./pages/SignupPage"
 import FishPage from "./pages/FishPage"
 import LoginPage from "./pages/LoginPage"
@@ -84,7 +84,7 @@ export const appMainRoutes = [
           },
           {
             path: "/stopwatch",
-            element: <MandoPage />,
+            element: <StopwatchPage />,
             handle: {
               transition: "random",
               isMenu: true,

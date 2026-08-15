@@ -1,10 +1,16 @@
+// src/pages/StopwatchPage.tsx
+import { useState } from "react"
 import { useTimerViewModel } from "../hooks/useTimerViewModel"
+import MenuModal from "../components/common/MenuModal"
 
-export default function TimerPage() {
+export default function StopwatchPage() {
   // -----------------------------------------------------------------------
   // 커스텀 훅에서 정제된 데이터와 액션 리모컨만
   // -----------------------------------------------------------------------
   const { timeDisplay, swRunning, actionLabel, handleAction, handleReset } = useTimerViewModel()
+
+  // holo 페이지와 동일하게, 데스크탑 메뉴 아이콘 대신 R2-D2를 눌러서 메뉴 모달을 오픈
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
 
   return (
     /**
@@ -60,16 +66,26 @@ export default function TimerPage() {
             <div className="w-12 h-[1px] bg-[#1A3A4B]" />
           </div>
 
-          <svg viewBox="0 0 64 48" className="w-20 h-16 drop-shadow-[0_4px_6px_rgba(0,0,0,0.2)]">
-            <path d="M8,40 A24,24 0 0,1 56,40 Z" fill="#D2E4F2" stroke="#1A3A4B" strokeWidth="1.5" />
-            <rect x="8" y="38" width="48" height="4" fill="#A8C5DB" stroke="#1A3A4B" strokeWidth="1.5" />
-            <path d="M24,16 H40 V24 H24 Z" fill="#2D4D5C" />
-            <rect x="14" y="28" width="6" height="6" fill="#2D4D5C" />
-            <rect x="44" y="28" width="6" height="6" fill="#2D4D5C" />
-            <circle cx="32" cy="24" r="5" fill="#0f172a" stroke="#1A3A4B" strokeWidth="1" />
-            <circle cx="33" cy="23" r="1.5" fill="#B2D0E5" />
-            <circle cx="20" cy="34" r="2" className={`${swRunning ? "fill-blue-500 animate-pulse" : "fill-blue-900/40"}`} />
-          </svg>
+          <div
+            onClick={() => setIsMenuOpen(true)}
+            className="cursor-pointer group relative active:scale-95 transition-all duration-200"
+            title="R2-D2 메모리 뱅크 및 메뉴 시스템 액세스"
+          >
+            <div className="absolute inset-0 bg-cyan-400/20 rounded-full filter blur-md opacity-0 group-hover:opacity-100 group-hover:animate-pulse transition-opacity duration-300" />
+            <svg
+              viewBox="0 0 64 48"
+              className="w-20 h-16 relative drop-shadow-[0_4px_6px_rgba(0,0,0,0.2)] group-hover:translate-y-[-2px] transition-transform duration-300"
+            >
+              <path d="M8,40 A24,24 0 0,1 56,40 Z" fill="#D2E4F2" stroke="#1A3A4B" strokeWidth="1.5" />
+              <rect x="8" y="38" width="48" height="4" fill="#A8C5DB" stroke="#1A3A4B" strokeWidth="1.5" />
+              <path d="M24,16 H40 V24 H24 Z" fill="#2D4D5C" />
+              <rect x="14" y="28" width="6" height="6" fill="#2D4D5C" />
+              <rect x="44" y="28" width="6" height="6" fill="#2D4D5C" />
+              <circle cx="32" cy="24" r="5" fill="#0f172a" stroke="#1A3A4B" strokeWidth="1" />
+              <circle cx="33" cy="23" r="1.5" fill="#B2D0E5" />
+              <circle cx="20" cy="34" r="2" className={`${swRunning ? "fill-blue-500 animate-pulse" : "fill-blue-900/40"}`} />
+            </svg>
+          </div>
 
           <div className="absolute left-24 top-8 hidden md:flex items-center space-x-2 opacity-50">
             <div className="w-12 h-[1px] bg-[#1A3A4B]" />
@@ -152,6 +168,9 @@ export default function TimerPage() {
 
       {/* 우측 하단 아카이빙 로고 */}
       <div className="absolute bottom-10 right-10 text-xl font-bold tracking-[0.25em] text-[#2D4D5C]/50 uppercase hidden md:block select-none pointer-events-none">STAR WARS</div>
+
+      {/* 글로벌 메뉴 모달 렌더링 파트 트리거 (holo와 동일하게 R2-D2 클릭으로 오픈) */}
+      {isMenuOpen && <MenuModal onClose={() => setIsMenuOpen(false)} />}
     </div>
   )
 }
