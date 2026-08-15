@@ -6,6 +6,23 @@ React 19 + TypeScript + Vite 위에 GSAP/Framer Motion 애니메이션과 Supaba
 
 ![메인 페이지](docs/screenshots/main-page.jpg)
 
+## 🎬 전역 인터랙션
+
+페이지 하나짜리 기능이 아니라 사이트 전체에 깔려 있는 디테일 두 가지.
+
+### 🗡️ 커스텀 커서 — 라이트세이버 든 루크 스카이워커
+데스크탑(`pointer: fine`)에서는 기본 마우스 커서 대신 초록 라이트세이버를 든 루크 SVG가 커서를 따라다닌다. `requestAnimationFrame` + 선형 보간(lerp)으로 실제 마우스 좌표를 살짝 늦게 쫓아가 관성이 붙은 느낌을 내고, 클릭 가능한 요소 위에 올라가면 라이트세이버 광선 `drop-shadow`가 진해지며 하이라이트된다.
+
+![커스텀 커서](docs/screenshots/custom-cursor.jpg)
+
+### 🌀 스타워즈식 화면 전환
+페이지를 이동할 때마다 실제 스타워즈 영화 장면 전환처럼 화면이 와이프된다. `wipe`(가로 와이프) → `iris`(원형 수축) → `clock`(시계 방향 마스크) → `reverseWipe` → `verticalBar` 5가지를 `TransitionLayout`이 이동할 때마다 순서대로 돌려쓰고, CSS `clip-path`/`mask-image` 애니메이션으로 구현했다. 아래는 그 중 `wipe`와 `iris` 두 가지를 이동 중간 프레임에 캡처한 것.
+
+<p>
+  <img src="docs/screenshots/transition-wipe.jpg" alt="가로 와이프 전환" width="49%" />
+  <img src="docs/screenshots/transition-iris.jpg" alt="원형 아이리스 전환" width="49%" />
+</p>
+
 ## ✨ 주요 기능
 
 ### 🏠 메인 대시보드 — `/`
