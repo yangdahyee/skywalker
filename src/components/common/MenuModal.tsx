@@ -129,6 +129,25 @@ export default function MenuModal({ onClose }: MenuModalProps) {
             </span>
           </div>
 
+          {/* 링크 3.5: 그로구 산책 (/stopgrogu 실제 내용 = 경로를 따라 걷는 그로구를 클릭해서 세우는 미니 게임 → 발자국 모양) */}
+          <div
+            onClick={() => handleNavigate("/stopgrogu")}
+            className="flex flex-col items-center p-3 border-2 border-dashed border-transparent hover:border-slate-900 hover:bg-[#FFFDF9] rounded-xl cursor-pointer transition-all group"
+          >
+            <div className="w-11 h-11 text-[#5AB993] group-hover:scale-110 transition-transform filter drop-shadow-[2px_2px_0px_rgba(0,0,0,1)]">
+              <svg viewBox="0 0 100 100" className="w-full h-full">
+                {/* 점선 경로 가이드 */}
+                <path d="M 15,80 Q 40,20 85,25" fill="none" stroke="#1A1A1A" strokeWidth="3" strokeDasharray="6 7" strokeLinecap="round" opacity="0.35" />
+                {/* 발자국 두 개 */}
+                <ellipse cx="30" cy="66" rx="10" ry="14" fill="#5AB993" stroke="#1A1A1A" strokeWidth="3" transform="rotate(-20 30 66)" />
+                <ellipse cx="58" cy="40" rx="9" ry="13" fill="#5AB993" stroke="#1A1A1A" strokeWidth="3" transform="rotate(15 58 40)" />
+              </svg>
+            </div>
+            <span className="text-[9px] font-black mt-2 text-slate-800 bg-white border border-slate-900 px-1 py-0.5 rounded shadow-[1px_1px_0px_rgba(0,0,0,1)] text-center w-full truncate">
+              그로구 산책
+            </span>
+          </div>
+
           {/* 링크 4: 간식 타임 (/game 실제 내용 = 마카롱/개구리 간식을 받아내는 타임어택 게임 → 마카롱 모양) */}
           <div
             onClick={() => handleNavigate("/game")}
@@ -263,7 +282,7 @@ export default function MenuModal({ onClose }: MenuModalProps) {
         {/* 하단 시스템 인포 영역 장식용 패널 유지 */}
         <div className="bg-slate-900 border-t-2 rounded-xl border-slate-950 p-2 text-[8px] font-bold text-slate-500 flex justify-between px-4">
           <span>SYSTEM: GLOBAL_NAV_ACTIVE</span>
-          <span>ITEMS: {isLoggedIn ? "7" : "8"}</span>
+          <span>ITEMS: {isLoggedIn ? "8" : "9"}</span>
         </div>
       </div>
     </div>

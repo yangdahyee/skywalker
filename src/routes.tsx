@@ -5,6 +5,7 @@ import LukePage from "./pages/LukePage"
 import CartoonPage from "./pages/CartoonPage"
 import TrenchRunPage from "./pages/TrenchRunPage"
 import GroguGame from "./pages/GroguGame"
+import StopGroguPage from "./pages/StopGroguPage"
 import TransitionLayout from "./components/layout/TransitionLayout"
 import StopwatchPage from "./pages/StopwatchPage"
 import SignupPage from "./pages/SignupPage"
@@ -69,6 +70,18 @@ export const appMainRoutes = [
             element: <TrenchRunPage />,
             // 메뉴(대시보드 카드/데스크탑 메뉴)에는 아직 노출하지 않고 URL로만 접근 가능 — 미니멀 스타일 프로토타입
             handle: { transition: "random" },
+          },
+          {
+            path: "/stopgrogu",
+            element: <StopGroguPage />,
+            handle: {
+              transition: "random",
+              isMenu: true,
+              label: "SYS_05",
+              moduleName: "Grogu Walk",
+              status: "ACTIVE",
+              statusColorClass: "bg-lime-100 text-lime-700",
+            },
           },
           {
             path: "/game",
