@@ -38,6 +38,11 @@ React 19 + TypeScript + Vite 위에 GSAP/Framer Motion 애니메이션과 Supaba
 
 ![그로구 픽](docs/screenshots/cartoon-page.jpg)
 
+### 🚶 그로구 산책 — `/stopgrogu`
+z-depth 패럴랙스 별빛 배경 위에서, 화면 밖에서 나타났다 사라지는 경로를 따라 그로구가 계속 걸어다닌다. 클릭하면 `pauseAnimations()`로 그 자리에 멈춰 세우고, 부르르 떠는 흔들림과 함께 화난 표정 두 가지를 0.5초 간격으로 번갈아 보여주며 말풍선으로 화를 낸다.
+
+![그로구 산책](docs/screenshots/stopgrogu-demo.gif)
+
 ### 🎮 그로구 게임 — `/game`
 10초 타임어택으로 간식(마카롱/개구리)을 받아내는 미니게임. Supabase에 기록을 남기고 실시간 전체 랭킹 리더보드를 보여준다.
 
