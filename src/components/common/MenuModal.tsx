@@ -105,27 +105,23 @@ export default function MenuModal({ onClose }: MenuModalProps) {
             </span>
           </div>
 
-          {/* 링크 3: 그로구 픽 (/cartoon 실제 내용 = X-wing이 행성 사이를 날아다니는 스크롤 장면 → 미니 스타파이터 모양) */}
+          {/* 링크 3: 방명록 (/guestbook 실제 내용 = 로그인 없이 남기는 메모 카드들 → 노트/메모장 모양) */}
           <div
-            onClick={() => handleNavigate("/cartoon")}
+            onClick={() => handleNavigate("/guestbook")}
             className="flex flex-col items-center p-3 border-2 border-dashed border-transparent hover:border-slate-900 hover:bg-[#FFFDF9] rounded-xl cursor-pointer transition-all group"
           >
-            <div className="w-11 h-11 text-[#FF6B6B] group-hover:scale-110 transition-transform filter drop-shadow-[2px_2px_0px_rgba(0,0,0,1)]">
+            <div className="w-11 h-11 text-[#C4B5FD] group-hover:scale-110 transition-transform filter drop-shadow-[2px_2px_0px_rgba(0,0,0,1)]">
               <svg viewBox="0 0 100 100" className="w-full h-full">
-                {/* 좌우 X자 날개 */}
-                <path d="M 38,50 L 12,32 L 12,48 L 38,62 Z" fill="#DCE1E9" stroke="#1A1A1A" strokeWidth="3.5" strokeLinejoin="round" />
-                <path d="M 38,50 L 12,68 L 12,52 L 38,38 Z" fill="#DCE1E9" stroke="#1A1A1A" strokeWidth="3.5" strokeLinejoin="round" />
-                <path d="M 62,50 L 88,32 L 88,48 L 62,62 Z" fill="#DCE1E9" stroke="#1A1A1A" strokeWidth="3.5" strokeLinejoin="round" />
-                <path d="M 62,50 L 88,68 L 88,52 L 62,38 Z" fill="#DCE1E9" stroke="#1A1A1A" strokeWidth="3.5" strokeLinejoin="round" />
-                {/* 동체 + 기수 */}
-                <path d="M 43,18 L 57,18 L 61,68 L 39,68 Z" fill="#F4F4F9" stroke="#1A1A1A" strokeWidth="3.5" strokeLinejoin="round" />
-                <path d="M 43,18 L 50,6 L 57,18 Z" fill="#FF6B6B" stroke="#1A1A1A" strokeWidth="3.5" strokeLinejoin="round" />
-                {/* 조종석 캐노피 */}
-                <path d="M 45,28 L 55,28 L 56,38 L 44,38 Z" fill="#334155" stroke="#1A1A1A" strokeWidth="2.5" strokeLinejoin="round" />
+                {/* 메모 카드 본체 */}
+                <rect x="16" y="15" width="68" height="70" rx="4" fill="#C4B5FD" stroke="#1A1A1A" strokeWidth="4" />
+                {/* 손글씨를 표현하는 가로줄 세 개 */}
+                <line x1="28" y1="38" x2="72" y2="38" stroke="#1A1A1A" strokeWidth="3.5" strokeLinecap="round" />
+                <line x1="28" y1="52" x2="72" y2="52" stroke="#1A1A1A" strokeWidth="3.5" strokeLinecap="round" />
+                <line x1="28" y1="66" x2="56" y2="66" stroke="#1A1A1A" strokeWidth="3.5" strokeLinecap="round" />
               </svg>
             </div>
             <span className="text-[9px] font-black mt-2 text-slate-800 bg-white border border-slate-900 px-1 py-0.5 rounded shadow-[1px_1px_0px_rgba(0,0,0,1)] text-center w-full truncate">
-              그로구 픽
+              방명록
             </span>
           </div>
 

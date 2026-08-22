@@ -12,6 +12,7 @@ import SignupPage from "./pages/SignupPage"
 import FishPage from "./pages/FishPage"
 import LoginPage from "./pages/LoginPage"
 import CommunityPage from "./pages/CommunityPage"
+import GuestbookPage from "./pages/GuestbookPage"
 import HoloChatPage from "./pages/HoloChatPage"
 import TodoPage from "./pages/TodoPage"
 import FocusTimerPage from "./pages/FocusTimerPage"
@@ -58,7 +59,7 @@ export const appMainRoutes = [
             element: <CartoonPage />,
             handle: {
               transition: "random",
-              isMenu: true,
+              // 메인 대시보드/메뉴에서는 방명록으로 대체되어 제거됨, URL로만 접근 가능
               label: "SYS_02",
               moduleName: "Map",
               status: "ONLINE",
@@ -144,6 +145,18 @@ export const appMainRoutes = [
               moduleName: "Community",
               status: "MONITORING",
               statusColorClass: "bg-emerald-100 text-emerald-700",
+            },
+          },
+          {
+            path: "/guestbook",
+            element: <GuestbookPage />,
+            handle: {
+              transition: "random",
+              isMenu: true,
+              label: "SYS_02",
+              moduleName: "Guestbook",
+              status: "OPEN",
+              statusColorClass: "bg-violet-100 text-violet-700",
             },
           },
           {
