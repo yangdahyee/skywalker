@@ -61,8 +61,8 @@ function App() {
         <Outlet />
       </div>
 
-      {/* 메인페이지+회원가입+로그인 페이지 + holo/stopwatch/stopgrogu(자체 트리거로 메뉴 모달을 열기 때문에 중복 노출 방지)에서는 안 뜨게 하려는 목적 + useLocation */}
-      {!["/", "/signup", "/login", "/community", "/guestbook", "/holo", "/stopwatch", "/stopgrogu"].includes(location.pathname) && <DesktopMenu setIsModalOpen={setIsModalOpen} />}
+      {/* 메인페이지+회원가입+로그인 페이지 + holo/stopwatch/stopgrogu/guestbook/habittracker(자체 트리거로 메뉴 모달을 열기 때문에 중복 노출 방지)에서는 안 뜨게 하려는 목적 + useLocation */}
+      {!["/", "/signup", "/login", "/community", "/guestbook", "/holo", "/stopwatch", "/stopgrogu", "/habittracker"].includes(location.pathname) && <DesktopMenu setIsModalOpen={setIsModalOpen} />}
 
       {/* 마우스 이펙트 레이어: pointer: fine (마우스 사용 기기) 일 때만 보이도록 하거나 컴포넌트 내부에서 처리하는 것을 권장하며, 모바일 터치 오작동을 최소화하기 위해 전반적 레이어는 유지 */}
       <div className="absolute inset-0 z-9999 pointer-events-none hidden md:block">

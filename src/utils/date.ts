@@ -31,3 +31,25 @@ export const formatTime = (isoString: string): string => {
   const minutes = String(date.getMinutes()).padStart(2, "0")
   return `${hours}:${minutes}`
 }
+
+export interface CalendarCell {
+  date: Date
+  dateKey: string
+  isCurrentMonth: boolean
+}
+
+// 달력 그리드용 날짜 배열 생성 — 해당 월 1일이 속한 주의 일요일부터, 말일이 속한 주의 토요일까지 채워서
+// 앞뒤 달의 날짜도 함께 포함시킨다(HabitTrackerPage 등 월간 캘린더 UI에서 공용으로 사용)
+export const getMonthGridDays = (year: number, month: number): CalendarCell[] => {
+  const firstOfMonth = new Date(year, month, 1)
+  const gridStart = addDays(firstOfMonth, -firstOfMonth.getDay())
+
+  const lastOfMonth = new Date(year, month + 1, 0)
+  const gridEnd = addDays(lastOfMonth, 6 - lastOfMonth.getDay())
+
+  const days: CalendarCell[] = []
+  for (let cursor = gridStart; cursor <= gridEnd; cursor = addDays(cursor, 1)) {
+    days.push({ date: cursor, dateKey: toDateKey(cursor), isCurrentMonth: cursor.getMonth() === month })
+  }
+  return days
+}

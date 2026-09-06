@@ -16,6 +16,7 @@ import GuestbookPage from "./pages/GuestbookPage"
 import HoloChatPage from "./pages/HoloChatPage"
 import TodoPage from "./pages/TodoPage"
 import FocusTimerPage from "./pages/FocusTimerPage"
+import HabitTrackerPage from "./pages/HabitTrackerPage"
 import ErrorPage from "./pages/ErrorPage"
 
 export interface RouteHandleMeta {
@@ -184,6 +185,12 @@ export const appMainRoutes = [
               statusColorClass: "bg-orange-100 text-orange-700",
               requiresAuth: true,
             },
+          },
+          {
+            path: "/habittracker",
+            element: <HabitTrackerPage />,
+            // 메뉴(대시보드 카드/데스크탑 메뉴)에는 노출하지 않고 URL로만 접근 가능한 개인 전용 습관 인증 달력
+            handle: { transition: "random", requiresAuth: true },
           },
         ],
       },
