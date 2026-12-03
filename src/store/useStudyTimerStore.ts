@@ -1,6 +1,7 @@
 // src/store/useStudyTimerStore.ts
 // 공부 모드 스톱워치(/study-stopwatch) = "오늘(오전 5시 기준) 공부 누적 시간" 계기판.
-// (일반 모드의 단순 스톱워치는 별도 스토어 useStudyTimerStore — 규칙이 다른 두 기능이라 상태를 섞지 않는다)
+// (일반 모드의 단순 스톱워치는 별도 스토어 useTimerStore — 규칙이 다른 두 기능이라 상태를 섞지 않는다)
+// - 집중 타이머(/focus)처럼 다른 화면에서 잰 공부 시간도 recordExternalSegment로 같은 아웃박스에 넣어 한 곳에서 합산된다.
 // - START~STOP 연속 구간 하나하나를 아웃박스(pendingSegments)에 쌓고, useStudyLogSync가 로그인 상태일 때 서버로 올린다.
 // - 05:00 경계를 지나면 진행 중인 구간을 경계에서 잘라 어제/오늘로 나눠 기록하고, 표시값은 새 공부일 기준으로 다시 시작한다.
 // - 깜빡 방지: 마지막 응답 후 PRESENCE_CHECK_MS가 지나면 "아직 공부 중?"을 묻고, PRESENCE_GRACE_MS 안에 응답이 없으면
@@ -37,6 +38,7 @@ interface TimerState {
   dismissAutoStopNotice: () => void
   syncDay: () => void // 멈춰 있는 동안 05:00이 지났으면 표시값을 새 공부일 0으로
   ackSegments: (clientIds: string[]) => void // 서버 저장이 확인된 구간을 아웃박스에서 제거
+  recordExternalSegment: (startMs: number, endMs: number, category: string | null) => void // 스톱워치 밖에서 잰 구간(집중 타이머 등)을 기록
 }
 
 type TimerData = Pick<
@@ -192,6 +194,28 @@ export const useStudyTimerStore = create<TimerState>()(
       ackSegments: (clientIds) => {
         const acked = new Set(clientIds)
         set((state) => ({ pendingSegments: state.pendingSegments.filter((segment) => !acked.has(segment.clientId)) }))
+      },
+
+      // 스톱워치 바깥에서 끝난 구간을 아웃박스에 넣는다 — 서버 업로드·재시도·중복 방지는 스톱워치 구간과 똑같이 useStudyLogSync가 맡는다.
+      // 오늘 공부일에 속한 부분은 스톱워치의 오늘 누적(baseMs)에도 더해, 큰 숫자와 과목별 합계가 어긋나지 않게 한다.
+      recordExternalSegment: (startMs, endMs, category) => {
+        get().syncDay()
+        const state = get()
+        const added: PendingStudySegment[] = []
+        let baseMs = state.baseMs
+        for (const piece of splitByStudyDay(startMs, endMs)) {
+          const duration = piece.endMs - piece.startMs
+          if (duration < MIN_SEGMENT_MS) continue
+          added.push({ clientId: crypto.randomUUID(), studyDate: piece.studyDate, category, startedAt: piece.startMs, endedAt: piece.endMs })
+          if (piece.studyDate === state.studyDateKey) baseMs += duration
+        }
+        if (added.length === 0) return
+        set({
+          pendingSegments: [...state.pendingSegments, ...added].slice(-MAX_PENDING),
+          baseMs,
+          // 돌고 있으면 다음 tick이 baseMs로 다시 계산하고, 멈춰 있으면 여기서 바로 반영
+          ...(state.swRunning ? {} : { swTime: baseMs }),
+        })
       },
     }),
     {

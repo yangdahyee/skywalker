@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { useAuthStore } from "../store/useAuthStore"
+import { useStudyTimerStore } from "../store/useStudyTimerStore"
+import { toast } from "sonner"
 import { useFetchCategories } from "../hooks/queries/use-fetch-categories"
 import { useFetchFocusSessions } from "../hooks/queries/use-fetch-focus-sessions"
 import { useCreateTodo, useToggleTodo } from "../hooks/mutations/use-todos-mutation"
@@ -102,6 +104,19 @@ export default function FocusTimerPage() {
 
   const startTimeRef = useRef(0)
   const reflectionStartRef = useRef(0)
+  // 공부 기록(study_logs) 연동용: 실제 시작 시각(epoch ms)·과목, 그리고 한 세션이 두 번 기록되지 않게 막는 표시
+  const studyStartWallRef = useRef(0)
+  const studyCategoryRef = useRef<string | null>(null)
+  const isStudyRecordedRef = useRef(true)
+
+  // 집중한 시간을 공부 기록에도 넣는다 → 공부 스톱워치의 오늘 합계·과목별 시간·통계에 함께 잡힘.
+  // 회고 저장 여부와 상관없이 "집중이 끝난 순간"에 기록한다 (회고를 안 남기고 나가도 공부한 시간은 사실이므로).
+  const recordFocusAsStudy = (durationSec: number) => {
+    if (isStudyRecordedRef.current) return
+    isStudyRecordedRef.current = true
+    const startMs = studyStartWallRef.current
+    useStudyTimerStore.getState().recordExternalSegment(startMs, startMs + durationSec * 1000, studyCategoryRef.current)
+  }
 
   // 진행 중 카운트다운 (performance.now() 기준이라 백그라운드 탭에서도 정확)
   useEffect(() => {
@@ -112,6 +127,7 @@ export default function FocusTimerPage() {
       if (remaining <= 0) {
         setRemainingSec(0)
         setActualDurationSec(targetSec)
+        recordFocusAsStudy(targetSec)
         fireSessionEndAlerts("⏰ 집중 시간 종료!", `"${activeContent}" 세션이 끝났어요. 회고를 남겨보세요.`)
         setReflectionRemainingSec(REFLECTION_SEC)
         setPhase("reflecting")
@@ -188,6 +204,12 @@ export default function FocusTimerPage() {
     const trimmedContent = content.trim()
     const category = selectedCategory || null
 
+    // 같은 시간이 스톱워치와 집중 타이머에 두 번 잡히지 않도록, 공부 스톱워치가 돌고 있으면 여기서 멈춘다
+    if (useStudyTimerStore.getState().swRunning) {
+      useStudyTimerStore.getState().stopTimer()
+      toast.info("공부 스톱워치를 멈췄어요. 이제 집중 타이머로 기록돼요.")
+    }
+
     createTodo(
       { userId, date: todayKey, content: trimmedContent, category },
       {
@@ -205,6 +227,9 @@ export default function FocusTimerPage() {
                 setTargetSec(target)
                 setRemainingSec(target)
                 startTimeRef.current = performance.now()
+                studyStartWallRef.current = Date.now()
+                studyCategoryRef.current = category
+                isStudyRecordedRef.current = false
                 setPhase("running")
               },
             },
@@ -217,6 +242,7 @@ export default function FocusTimerPage() {
   const handleStop = () => {
     const elapsed = Math.round((performance.now() - startTimeRef.current) / 1000)
     setActualDurationSec(elapsed)
+    recordFocusAsStudy(elapsed)
     fireSessionEndAlerts("⏸ 세션 중단", `"${activeContent}" 세션을 중단했어요. 회고를 남겨보세요.`)
     setReflectionRemainingSec(REFLECTION_SEC)
     setPhase("reflecting")
