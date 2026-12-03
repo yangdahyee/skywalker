@@ -1,13 +1,23 @@
 // src/pages/StopwatchPage.tsx
 import { useState } from "react"
+import { useNavigate } from "react-router-dom"
 import { useTimerViewModel } from "../hooks/useTimerViewModel"
+import { useAuthStore } from "../store/useAuthStore"
+import { useFetchCategories } from "../hooks/queries/use-fetch-categories"
+import { getCategoryColor, NEUTRAL_CATEGORY_COLOR } from "../utils/categoryColor"
+import type { TodoCategory } from "../types/todos"
 import MenuModal from "../components/common/MenuModal"
 
 export default function StopwatchPage() {
   // -----------------------------------------------------------------------
   // 커스텀 훅에서 정제된 데이터와 액션 리모컨만
   // -----------------------------------------------------------------------
-  const { timeDisplay, swRunning, actionLabel, handleAction, handleReset } = useTimerViewModel()
+  const { timeDisplay, swRunning, actionLabel, handleAction, studyDateLabel, subject, setSubject, pendingCount } = useTimerViewModel()
+  const navigate = useNavigate()
+
+  // 과목 선택은 로그인 사용자의 todo 카테고리를 그대로 재사용 (집중 타이머와 같은 분류 체계 → 통계에서 한 기준으로 합산)
+  const { user, isLoggedIn } = useAuthStore()
+  const { data: categories } = useFetchCategories(user?.id)
 
   // holo 페이지와 동일하게, 데스크탑 메뉴 아이콘 대신 R2-D2를 눌러서 메뉴 모달을 오픈
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -108,9 +118,35 @@ export default function StopwatchPage() {
         </div>
 
         <div className="text-[10px] sm:text-[11px] font-bold tracking-[0.3em] text-[#3B5B6E] uppercase mt-4 space-y-1">
-          <p>R2-D2 SMART CHECK SYSTEM</p>
-          <p className="opacity-50 text-[8px] tracking-[0.45em]">WHERE ARE YOU, C-3PO?</p>
+          {/* 표시 시간 = 오전 5시 기준 "오늘" 누적 공부시간 (05:00이 지나면 자동으로 새 날 0부터) */}
+          <p>TODAY · {studyDateLabel}</p>
+          <p className="opacity-50 text-[8px] tracking-[0.45em]">DAY RESETS AT 05:00</p>
         </div>
+
+        {/* 과목 선택 칩 — 공부 중에 바꾸면 그 시점에서 구간이 나뉘어 과목별로 따로 기록된다 */}
+        {isLoggedIn && categories && categories.length > 0 && (
+          <div className="mt-5 flex flex-wrap justify-center gap-1.5 max-w-md px-2">
+            {[null, ...categories.map((category: TodoCategory) => category.name)].map((name) => {
+              const color = name ? getCategoryColor(name, categories.find((category: TodoCategory) => category.name === name)?.color) : NEUTRAL_CATEGORY_COLOR
+              const isSelected = subject === name
+              return (
+                <button
+                  key={name ?? "__none"}
+                  type="button"
+                  onClick={() => setSubject(name)}
+                  className={`flex items-center gap-1.5 text-[10px] font-black px-2.5 py-1 rounded-full border-2 border-[#1A3A4B] transition-all cursor-pointer active:scale-95 ${
+                    isSelected ? "bg-[#1A3A4B] text-[#B2D0E5]" : "bg-[#B8D4E8]/50 text-[#1A3A4B] hover:bg-[#A6C9E2]"
+                  }`}
+                >
+                  <span className={`w-2 h-2 rounded-full ${color.dot}`} />
+                  {name ?? "미분류"}
+                </button>
+              )
+            })}
+          </div>
+        )}
+        {!isLoggedIn && <p className="mt-5 text-[10px] font-bold text-[#1A3A4B]/60">로그인하면 측정한 시간이 공부 통계로 저장돼요.</p>}
+        {isLoggedIn && pendingCount > 0 && <p className="mt-2 text-[9px] font-bold text-[#1A3A4B]/40">기록 {pendingCount}개 동기화 대기 중…</p>}
       </div>
 
       {/* ===================================================================
@@ -140,29 +176,34 @@ export default function StopwatchPage() {
                 {/* 기계 기호 디스플레이 (동작 중일 땐 일시정지[||], 대기/정지 중일 땐 재생[▶] 가이드) */}
                 <div className="absolute z-10 text-[#1A3A4B] font-black text-xs">{swRunning ? "‖" : "▶"}</div>
               </button>
-              {/* 실시간 유동 상태에 대응해 START ➡️ STOP ➡️ RESTART 라벨 자동 교체 */}
+              {/* 실시간 유동 상태에 대응해 START ➡️ STOP ➡️ RESUME 라벨 자동 교체 */}
               <span className="text-[10px] font-black pt-1 text-[#1A3A4B] tracking-wide uppercase transition-all">{actionLabel}</span>
             </div>
 
-            {/* 시스템 초기화 유닛 (RESET) */}
+            {/* 통계 유닛 (STATS) — 하루 누적은 05:00에 자동으로 넘어가므로 수동 RESET 대신 통계 페이지로 연결 */}
             <div className="flex flex-col items-center space-y-2">
               <button
-                onClick={handleReset}
+                onClick={() => navigate("/stats")}
                 className="group relative w-16 h-16 rounded-full border-2 border-[#1A3A4B] flex items-center justify-center cursor-pointer transition-all active:scale-95 bg-[#B8D4E8]/50 hover:bg-[#A6C9E2]"
+                title="공부 통계 보기"
               >
                 <div className="absolute inset-1 border border-dashed border-[#1A3A4B]/40 rounded-full" />
                 <div className="absolute inset-2 border border-[#1A3A4B]/70 rounded-full flex items-center justify-center overflow-hidden">
-                  <div className="w-full h-full opacity-20 bg-[linear-gradient(45deg,#1A3A4B_25%,transparent_25%,transparent_50%,#1A3A4B_50%,#1A3A4B_75%,transparent_75%,transparent)] bg-[size:0.4rem_0.4rem] bg-orange-500" />
+                  <div className="w-full h-full opacity-20 bg-[linear-gradient(45deg,#1A3A4B_25%,transparent_25%,transparent_50%,#1A3A4B_50%,#1A3A4B_75%,transparent_75%,transparent)] bg-[size:0.4rem_0.4rem] bg-sky-500" />
                 </div>
-                {/* 리셋 순정 기호 (■) 마크 매립 */}
-                <div className="absolute z-10 text-[#1A3A4B] font-black text-xs">■</div>
+                {/* 막대 그래프 기호 */}
+                <div className="absolute z-10 flex items-end gap-[2px] h-3">
+                  <span className="w-[3px] h-1.5 bg-[#1A3A4B]" />
+                  <span className="w-[3px] h-3 bg-[#1A3A4B]" />
+                  <span className="w-[3px] h-2 bg-[#1A3A4B]" />
+                </div>
               </button>
-              <span className="text-[10px] font-black pt-1 text-[#1A3A4B] tracking-wide uppercase">RESET</span>
+              <span className="text-[10px] font-black pt-1 text-[#1A3A4B] tracking-wide uppercase">STATS</span>
             </div>
           </div>
 
           {/* 중앙 하단 가이드 마크 */}
-          <div className="text-[8px] font-bold text-center text-[#1A3A4B]/50 tracking-tighter mt-4 border-t border-dashed border-[#1A3A4B]/20 pt-2">Press for Start, Pause, or Restart System</div>
+          <div className="text-[8px] font-bold text-center text-[#1A3A4B]/50 tracking-tighter mt-4 border-t border-dashed border-[#1A3A4B]/20 pt-2">Press for Start, Stop, or Check Your Stats</div>
         </div>
       </div>
 

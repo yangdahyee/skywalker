@@ -7,12 +7,16 @@ import DesktopMenu from "./components/DesktopMenu"
 import { useState, useEffect } from "react"
 import { useAuthStore } from "./store/useAuthStore"
 import { supabase } from "./shared/supabaseClient"
+import { useStudyLogSync } from "./hooks/useStudyLogSync"
 
 function App() {
   const { isStarfieldEnabled, isSpecialCursorEnabled } = useEffectStore()
   const location = useLocation()
   const { setSession, clearSession, isLoading } = useAuthStore()
   const [isModalOpen, setIsModalOpen] = useState(false)
+
+  // 스톱워치 공부 기록 아웃박스 → 서버 동기화 (어느 페이지에 있든 백그라운드로 동작)
+  useStudyLogSync()
 
   // 자동 세션 복구
   // 모바일이나 웹 앱이 처음 구동될 때, 기기 저장소(LocalStorage)의 토큰 스캔
@@ -61,8 +65,8 @@ function App() {
         <Outlet />
       </div>
 
-      {/* 메인페이지+회원가입+로그인 페이지 + holo/stopwatch/stopgrogu/guestbook/habittracker(자체 트리거로 메뉴 모달을 열기 때문에 중복 노출 방지)에서는 안 뜨게 하려는 목적 + useLocation */}
-      {!["/", "/signup", "/login", "/community", "/guestbook", "/holo", "/stopwatch", "/stopgrogu", "/habittracker"].includes(location.pathname) && <DesktopMenu setIsModalOpen={setIsModalOpen} />}
+      {/* 메인페이지+회원가입+로그인 페이지 + holo/stopwatch/stopgrogu/guestbook/habittracker/stats(자체 트리거로 메뉴 모달을 열기 때문에 중복 노출 방지)에서는 안 뜨게 하려는 목적 + useLocation */}
+      {!["/", "/signup", "/login", "/community", "/guestbook", "/holo", "/stopwatch", "/stopgrogu", "/habittracker", "/stats"].includes(location.pathname) && <DesktopMenu setIsModalOpen={setIsModalOpen} />}
 
       {/* 마우스 이펙트 레이어: pointer: fine (마우스 사용 기기) 일 때만 보이도록 하거나 컴포넌트 내부에서 처리하는 것을 권장하며, 모바일 터치 오작동을 최소화하기 위해 전반적 레이어는 유지 */}
       <div className="absolute inset-0 z-9999 pointer-events-none hidden md:block">

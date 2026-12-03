@@ -17,6 +17,7 @@ import HoloChatPage from "./pages/HoloChatPage"
 import TodoPage from "./pages/TodoPage"
 import FocusTimerPage from "./pages/FocusTimerPage"
 import HabitTrackerPage from "./pages/HabitTrackerPage"
+import StudyStatsPage from "./pages/StudyStatsPage"
 import ErrorPage from "./pages/ErrorPage"
 
 export interface RouteHandleMeta {
@@ -190,6 +191,12 @@ export const appMainRoutes = [
             path: "/habittracker",
             element: <HabitTrackerPage />,
             // 메뉴(대시보드 카드/데스크탑 메뉴)에는 노출하지 않고 URL로만 접근 가능한 개인 전용 습관 인증 달력
+            handle: { transition: "random", requiresAuth: true },
+          },
+          {
+            path: "/stats",
+            element: <StudyStatsPage />,
+            // 스톱워치의 STATS 버튼으로 진입하는 공부 통계 페이지 (메뉴/대시보드에는 아직 노출하지 않음)
             handle: { transition: "random", requiresAuth: true },
           },
         ],

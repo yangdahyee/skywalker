@@ -32,6 +32,61 @@ export const formatTime = (isoString: string): string => {
   return `${hours}:${minutes}`
 }
 
+// "YYYY-MM-DD" → 로컬 자정 Date (new Date("YYYY-MM-DD")는 UTC로 해석되어 하루 밀릴 수 있으므로 직접 분해)
+export const parseDateKey = (key: string): Date => {
+  const [year, month, day] = key.split("-").map(Number)
+  return new Date(year, month - 1, day)
+}
+
+// 월요일 시작 주의 첫날
+export const startOfWeek = (date: Date): Date => {
+  const mondayOffset = (date.getDay() + 6) % 7
+  const start = addDays(date, -mondayOffset)
+  start.setHours(0, 0, 0, 0)
+  return start
+}
+
+// ---------------------------------------------------------------------------
+// 공부일(Study Day) — 하루의 시작을 오전 5시로 본다.
+// 새벽 2시에 공부한 시간은 달력상 다음 날이지만, 사람 기준으로는 "어젯밤 공부"이므로 전날로 친다.
+// 스톱워치/DB 저장/통계가 모두 이 함수들만 거치게 해서 기준 시각을 한 곳(DAY_START_HOUR)에서만 관리한다.
+// ---------------------------------------------------------------------------
+export const DAY_START_HOUR = 5
+
+// 해당 시각이 속한 공부일 (로컬 자정 Date)
+export const getStudyDate = (at: number | Date = Date.now()): Date => {
+  const date = new Date(at)
+  if (date.getHours() < DAY_START_HOUR) date.setDate(date.getDate() - 1)
+  date.setHours(0, 0, 0, 0)
+  return date
+}
+
+export const toStudyDateKey = (at: number | Date = Date.now()): string => toDateKey(getStudyDate(at))
+
+// 공부일이 실제로 시작되는 시각 (그 날짜의 05:00, epoch ms)
+export const getStudyDayStartMs = (studyDate: Date): number =>
+  new Date(studyDate.getFullYear(), studyDate.getMonth(), studyDate.getDate(), DAY_START_HOUR).getTime()
+
+export interface StudyDayPiece {
+  studyDate: string
+  startMs: number
+  endMs: number
+}
+
+// [startMs, endMs) 구간을 05:00 경계마다 잘라서 공부일별 조각으로 나눈다 (밤샘 공부 → 어제분/오늘분)
+export const splitByStudyDay = (startMs: number, endMs: number): StudyDayPiece[] => {
+  const pieces: StudyDayPiece[] = []
+  let cursor = startMs
+  while (cursor < endMs) {
+    const studyDate = getStudyDate(cursor)
+    const nextBoundary = getStudyDayStartMs(addDays(studyDate, 1))
+    const pieceEnd = Math.min(endMs, nextBoundary)
+    pieces.push({ studyDate: toDateKey(studyDate), startMs: cursor, endMs: pieceEnd })
+    cursor = pieceEnd
+  }
+  return pieces
+}
+
 export interface CalendarCell {
   date: Date
   dateKey: string
