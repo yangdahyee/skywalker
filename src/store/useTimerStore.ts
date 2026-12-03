@@ -2,13 +2,19 @@
 // 스톱워치 = "오늘(오전 5시 기준) 공부 누적 시간" 계기판.
 // - START~STOP 연속 구간 하나하나를 아웃박스(pendingSegments)에 쌓고, useStudyLogSync가 로그인 상태일 때 서버로 올린다.
 // - 05:00 경계를 지나면 진행 중인 구간을 경계에서 잘라 어제/오늘로 나눠 기록하고, 표시값은 새 공부일 기준으로 다시 시작한다.
+// - 깜빡 방지: 마지막 응답 후 PRESENCE_CHECK_MS가 지나면 "아직 공부 중?"을 묻고, PRESENCE_GRACE_MS 안에 응답이 없으면
+//   물어본 시점까지만 기록하고 자동 정지한다. 판단은 타이머 발화가 아니라 lastConfirmedAt 타임스탬프와의 차이로 하므로
+//   탭이 백그라운드/절전/닫힘 상태였다가 돌아와도 같은 결과가 나온다.
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import { splitByStudyDay, toStudyDateKey } from "../utils/date"
+import { fireSessionEndAlerts, requestNotificationPermission, unlockAudioContext } from "../utils/notify"
 import type { PendingStudySegment } from "../types/studyLog"
 
 const MIN_SEGMENT_MS = 1000 // 1초 미만 구간(버튼 연타 등)은 기록하지 않음
 const MAX_PENDING = 500 // 비로그인 상태로 오래 쓰더라도 localStorage가 무한히 커지지 않도록 상한
+export const PRESENCE_CHECK_MS = 2 * 60 * 60 * 1000 // 연속 2시간마다 "아직 공부 중?" 확인
+export const PRESENCE_GRACE_MS = 10 * 60 * 1000 // 확인 후 10분 무응답이면 자동 정지
 
 interface TimerState {
   swTime: number // 화면 표시용: 현재 공부일 누적(ms) = baseMs + 진행 중 구간
@@ -18,15 +24,24 @@ interface TimerState {
   segmentStart: number | null // 진행 중 구간의 시작 시각 (epoch ms) — 새로고침/탭 닫힘에도 유지되어 그 사이 시간도 정확히 계산됨
   subject: string | null // 지금 공부 중인 과목 (todo 카테고리 이름)
   pendingSegments: PendingStudySegment[] // 아웃박스: 서버 저장 대기 중인 구간
+  lastConfirmedAt: number | null // 사용자가 자리에 있다고 마지막으로 확인된 시각 (START, 과목 변경, "계속" 응답)
+  presenceCheckDue: boolean // "아직 공부 중?" 확인창을 띄워야 하는 상태
+  autoStopNotice: { stoppedAt: number } | null // 무응답 자동 정지 안내 (사용자가 닫을 때까지 유지)
 
   startTimer: () => void
   stopTimer: () => void
+  stopTimerAt: (endMs: number) => void // 지정 시각까지만 기록하고 정지 (확인창의 "확인 시점까지만 기록")
   setSubject: (subject: string | null) => void
+  confirmPresence: () => void
+  dismissAutoStopNotice: () => void
   syncDay: () => void // 멈춰 있는 동안 05:00이 지났으면 표시값을 새 공부일 0으로
   ackSegments: (clientIds: string[]) => void // 서버 저장이 확인된 구간을 아웃박스에서 제거
 }
 
-type TimerData = Pick<TimerState, "swTime" | "swRunning" | "studyDateKey" | "baseMs" | "segmentStart" | "subject" | "pendingSegments">
+type TimerData = Pick<
+  TimerState,
+  "swTime" | "swRunning" | "studyDateKey" | "baseMs" | "segmentStart" | "subject" | "pendingSegments" | "lastConfirmedAt" | "presenceCheckDue" | "autoStopNotice"
+>
 
 const createInitialData = (): TimerData => ({
   swTime: 0,
@@ -36,6 +51,9 @@ const createInitialData = (): TimerData => ({
   segmentStart: null,
   subject: null,
   pendingSegments: [],
+  lastConfirmedAt: null,
+  presenceCheckDue: false,
+  autoStopNotice: null,
 })
 
 // 진행 중 구간 [segmentStart, endMs)를 닫는다: 05:00 경계로 쪼개 아웃박스에 넣고, 공부일 누적값(baseMs)을 갱신한 상태 조각을 반환
@@ -62,6 +80,14 @@ const closeSegment = (state: TimerData, endMs: number): Partial<TimerData> => {
   return { studyDateKey, baseMs, pendingSegments: [...state.pendingSegments, ...closed].slice(-MAX_PENDING) }
 }
 
+// 정지 공통 처리: endMs까지 기록하고 멈춘 상태 조각을 반환
+const buildStopPatch = (state: TimerData, endMs: number): Partial<TimerData> => {
+  // 진행 중 구간 시작보다 앞선 시각으로는 자를 수 없으므로 하한을 둔다
+  const safeEnd = Math.max(endMs, state.segmentStart ?? endMs)
+  const patch = closeSegment(state, safeEnd)
+  return { ...patch, swRunning: false, segmentStart: null, swTime: patch.baseMs ?? state.baseMs, lastConfirmedAt: null, presenceCheckDue: false }
+}
+
 // 화면 갱신용 인터벌 (React 바깥에서 관리하므로 리렌더링과 무관)
 let timerInterval: number | null = null
 
@@ -77,11 +103,29 @@ const tick = () => {
   if (!state.swRunning || state.segmentStart == null) return
   const now = Date.now()
 
-  // 돌아가는 도중 05:00을 넘었다면: 지금까지를 닫아(어제분/오늘분으로 나눠 저장) 같은 과목으로 새 구간을 바로 이어서 연다
+  // 1) 깜빡 방지 — 마지막 응답 시각 기준으로만 판단
+  if (state.lastConfirmedAt != null) {
+    const checkAt = state.lastConfirmedAt + PRESENCE_CHECK_MS
+    if (now >= checkAt + PRESENCE_GRACE_MS) {
+      // 응답 없음: 확인을 요청한 시점까지만 인정하고 정지 (그 뒤 시간은 자리에 없었을 가능성이 높음)
+      stopTicking()
+      useTimerStore.setState({ ...buildStopPatch(state, checkAt), autoStopNotice: { stoppedAt: checkAt } })
+      useTimerStore.getState().syncDay()
+      return
+    }
+    if (now >= checkAt && !state.presenceCheckDue) {
+      useTimerStore.setState({ presenceCheckDue: true })
+      // 다른 탭/창에 가 있어도 알아챌 수 있도록 데스크탑 알림·진동·소리를 best-effort로 함께
+      fireSessionEndAlerts("🤖 아직 공부 중이에요?", "응답이 없으면 10분 뒤 스톱워치가 자동으로 멈춰요.")
+    }
+  }
+
+  // 2) 돌아가는 도중 05:00을 넘었다면: 지금까지를 닫아(어제분/오늘분으로 나눠 저장) 같은 과목으로 새 구간을 바로 이어서 연다
   if (toStudyDateKey(now) !== state.studyDateKey) {
     useTimerStore.setState({ ...closeSegment(state, now), segmentStart: now })
   }
 
+  // 3) 표시값 갱신
   const current = useTimerStore.getState()
   useTimerStore.setState({ swTime: current.baseMs + (now - (current.segmentStart ?? now)) })
 }
@@ -99,29 +143,42 @@ export const useTimerStore = create<TimerState>()(
 
       startTimer: () => {
         if (get().swRunning) return // 중복 실행 방지
+        // 확인 알림(소리/데스크탑 알림)은 사용자 제스처 안에서 미리 권한/오디오를 열어둬야 나중에 울릴 수 있다
+        requestNotificationPermission()
+        unlockAudioContext()
         get().syncDay()
-        set({ swRunning: true, segmentStart: Date.now() })
+        const now = Date.now()
+        set({ swRunning: true, segmentStart: now, lastConfirmedAt: now, presenceCheckDue: false, autoStopNotice: null })
         startTicking()
       },
 
-      stopTimer: () => {
+      stopTimer: () => get().stopTimerAt(Date.now()),
+
+      stopTimerAt: (endMs) => {
         const state = get()
         if (!state.swRunning) return
         stopTicking()
-        const patch = closeSegment(state, Date.now())
-        set({ ...patch, swRunning: false, segmentStart: null, swTime: patch.baseMs ?? state.baseMs })
+        set(buildStopPatch(state, Math.min(endMs, Date.now())))
+        get().syncDay()
       },
 
-      // 공부 중에 과목을 바꾸면 그 시점에서 구간을 끊어, 과목별 시간이 섞이지 않게 한다
+      // 공부 중에 과목을 바꾸면 그 시점에서 구간을 끊어, 과목별 시간이 섞이지 않게 한다 (자리에 있다는 신호이기도 함)
       setSubject: (subject) => {
         const state = get()
         if (state.subject === subject) return
         if (state.swRunning) {
           const now = Date.now()
-          set({ ...closeSegment(state, now), segmentStart: now })
+          set({ ...closeSegment(state, now), segmentStart: now, lastConfirmedAt: now, presenceCheckDue: false })
         }
         set({ subject })
       },
+
+      confirmPresence: () => {
+        if (!get().swRunning) return
+        set({ lastConfirmedAt: Date.now(), presenceCheckDue: false })
+      },
+
+      dismissAutoStopNotice: () => set({ autoStopNotice: null }),
 
       syncDay: () => {
         const state = get()
@@ -138,9 +195,15 @@ export const useTimerStore = create<TimerState>()(
     }),
     {
       name: "r2d2-timer-storage", // localStorage 키
-      version: 1,
-      // v0(단순 스톱워치: swTime/startTime만 저장)에서 넘어오면 공부일 기반 구조로 새로 시작
-      migrate: (persisted, version) => (version < 1 ? createInitialData() : (persisted as TimerData)),
+      version: 2,
+      migrate: (persisted, version) => {
+        // v0(단순 스톱워치: swTime/startTime만 저장) → 공부일 기반 구조로 새로 시작
+        if (version < 1) return createInitialData()
+        // v1 → v2: 깜빡 방지 필드 추가. 돌던 중이었다면 구간 시작 시각을 마지막 응답으로 간주
+        const prev = persisted as TimerData
+        if (version < 2) return { ...prev, lastConfirmedAt: prev.swRunning ? prev.segmentStart : null, presenceCheckDue: false, autoStopNotice: null }
+        return prev
+      },
       partialize: (state): TimerData => ({
         swTime: state.swTime,
         swRunning: state.swRunning,
@@ -149,8 +212,11 @@ export const useTimerStore = create<TimerState>()(
         segmentStart: state.segmentStart,
         subject: state.subject,
         pendingSegments: state.pendingSegments,
+        lastConfirmedAt: state.lastConfirmedAt,
+        presenceCheckDue: state.presenceCheckDue,
+        autoStopNotice: state.autoStopNotice,
       }),
-      // 새로고침 시: 돌던 타이머면 인터벌 재연결(닫혀 있던 동안의 시간도 segmentStart 기준으로 포함), 아니면 날짜만 맞춰준다.
+      // 새로고침 시: 돌던 타이머면 인터벌 재연결(닫혀 있던 동안의 시간·무응답 자동 정지도 타임스탬프로 바로 계산됨), 아니면 날짜만 맞춰준다.
       // localStorage 복원은 create() 도중 동기적으로 일어나 useTimerStore가 아직 할당 전일 수 있으므로 한 틱 미룬다.
       onRehydrateStorage: () => (state) => {
         if (!state) return

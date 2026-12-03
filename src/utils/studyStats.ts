@@ -1,6 +1,6 @@
 // 공부 통계 계산 — 전부 입력만 보고 결과를 돌려주는 순수 함수라 화면과 분리해서 검증/재사용하기 쉽다.
-import { addDays, getStudyDayStartMs, parseDateKey, splitByStudyDay, toDateKey } from "./date"
-import type { PendingStudySegment, StudyLog, StudySegment } from "../types/studyLog"
+import { addDays, DAY_START_HOUR, getStudyDayStartMs, parseDateKey, splitByStudyDay, toDateKey } from "./date"
+import type { PendingStudySegment, StudyGoal, StudyLog, StudySegment } from "../types/studyLog"
 
 const HOUR_MS = 60 * 60 * 1000
 
@@ -114,6 +114,41 @@ export const buildTimetable = (segments: StudySegment[], studyDateKey: string): 
     }
   }
   return rows
+}
+
+// ---------------------------------------------------------------------------
+// 하루 목표 — 이력 중 effective_from <= 그날 인 가장 최근 값 (없으면 0 = 목표 없음)
+// 목표를 바꿔도 과거 날짜는 그때의 목표로 판정되어 달성 기록이 소급해서 바뀌지 않는다.
+// ---------------------------------------------------------------------------
+export const goalForDate = (goals: StudyGoal[], dateKey: string): number => {
+  let latest: StudyGoal | null = null
+  for (const goal of goals) {
+    if (goal.effective_from <= dateKey && (!latest || goal.effective_from > latest.effective_from)) latest = goal
+  }
+  return latest?.daily_goal_sec ?? 0
+}
+
+// ---------------------------------------------------------------------------
+// 수동 편집 — 공부일 안의 "HH:MM" ↔ 실제 시각
+// ---------------------------------------------------------------------------
+// 공부일은 05:00~익일 04:59 이므로, 05시 이전 시각은 다음 달력 날짜로 해석한다 (12/03 공부일의 "01:30" = 12/04 01:30)
+export const studyTimeToMs = (studyDateKey: string, hhmm: string): number => {
+  const [hours, minutes] = hhmm.split(":").map(Number)
+  const date = parseDateKey(studyDateKey)
+  if (hours < DAY_START_HOUR) date.setDate(date.getDate() + 1)
+  date.setHours(hours, minutes, 0, 0)
+  return date.getTime()
+}
+
+// 수정/추가하려는 구간이 규칙에 맞는지 검사 — 문제가 있으면 사용자에게 보여줄 메시지, 없으면 null
+// 같은 날 다른 구간과 겹치면 같은 시간이 두 번 더해지므로 막는다.
+export const validateManualRange = (startMs: number, endMs: number, others: StudySegment[], nowMs: number): string | null => {
+  if (Number.isNaN(startMs) || Number.isNaN(endMs)) return "시각을 모두 입력해주세요."
+  if (endMs <= startMs) return "끝 시각이 시작 시각보다 늦어야 해요. (05시 이전은 다음 날 새벽으로 계산돼요)"
+  if (endMs > nowMs) return "아직 오지 않은 시각은 기록할 수 없어요."
+  const overlap = others.find((other) => other.startMs < endMs && startMs < other.endMs)
+  if (overlap) return `${formatClockTime(overlap.startMs)}–${formatClockTime(overlap.endMs)} 기록과 시간이 겹쳐요.`
+  return null
 }
 
 // ---------------------------------------------------------------------------

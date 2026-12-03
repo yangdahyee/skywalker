@@ -42,9 +42,11 @@ export function useTimerViewModel() {
 
   return {
     timeDisplay: formatSw(swTime),
+    swTime,
     swRunning,
     actionLabel: swRunning ? "STOP" : swTime > 0 ? "RESUME" : "START",
     handleAction: swRunning ? stopTimer : startTimer,
+    studyDateKey,
     studyDateLabel: formatDisplayDate(parseDateKey(studyDateKey)),
     subject,
     setSubject,

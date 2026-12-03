@@ -37,3 +37,11 @@ export interface StudySegment {
   endMs: number
 }
 
+// DB study_goals 행 — effective_from부터 적용되는 하루 목표 (이력으로 쌓임)
+export interface StudyGoal {
+  id: number
+  user_id: string
+  effective_from: string
+  daily_goal_sec: number
+  created_at: string
+}

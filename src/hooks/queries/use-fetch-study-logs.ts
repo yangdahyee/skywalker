@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { getStudyLogsByRangeApi, getStudyDailyTotalsApi } from "../../api/studyLogs"
+import { getStudyLogsByRangeApi, getStudyDailyTotalsApi, getStudyGoalsApi } from "../../api/studyLogs"
 
 // 선택한 기간(일/주/월)의 구간 원본 — 타임테이블·과목 비율·최장 집중 등 세부 통계용
 export function useFetchStudyLogs(userId: string | undefined, from: string, to: string) {
@@ -15,6 +15,15 @@ export function useFetchStudyDailyTotals(userId: string | undefined, from: strin
   return useQuery({
     queryKey: ["study-daily-totals", userId, from, to],
     queryFn: () => getStudyDailyTotalsApi(userId as string, from, to),
+    enabled: !!userId,
+  })
+}
+
+// 하루 목표 이력 — 날짜별 목표는 utils/studyStats의 goalForDate로 계산
+export function useFetchStudyGoals(userId: string | undefined) {
+  return useQuery({
+    queryKey: ["study-goals", userId],
+    queryFn: () => getStudyGoalsApi(userId as string),
     enabled: !!userId,
   })
 }

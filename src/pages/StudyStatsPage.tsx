@@ -5,9 +5,9 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { useAuthStore } from "../store/useAuthStore"
 import { useTimerStore } from "../store/useTimerStore"
-import { useFetchStudyLogs, useFetchStudyDailyTotals } from "../hooks/queries/use-fetch-study-logs"
+import { useFetchStudyLogs, useFetchStudyDailyTotals, useFetchStudyGoals } from "../hooks/queries/use-fetch-study-logs"
 import { useFetchCategories } from "../hooks/queries/use-fetch-categories"
-import { useDeleteStudyLog } from "../hooks/mutations/use-study-logs-mutation"
+import { useAddStudyLog, useDeleteStudyLog, useUpdateStudyLog, useUpsertStudyGoal } from "../hooks/mutations/use-study-logs-mutation"
 import { useAlertDialog } from "../hooks/useAlertDialog"
 import { addDays, formatDisplayDate, getStudyDate, getStudyDayStartMs, parseDateKey, startOfWeek, toDateKey, toStudyDateKey } from "../utils/date"
 import { getCategoryColor, NEUTRAL_CATEGORY_COLOR } from "../utils/categoryColor"
@@ -16,6 +16,7 @@ import {
   calcStreak,
   formatClockTime,
   formatHM,
+  goalForDate,
   inRange,
   longestSec,
   mergeSegments,
@@ -32,6 +33,8 @@ import StudyTimetable from "../components/stats/StudyTimetable"
 import WeeklyBarChart, { type WeeklyBarDay } from "../components/stats/WeeklyBarChart"
 import MonthlyHeatmap from "../components/stats/MonthlyHeatmap"
 import SubjectBreakdown from "../components/stats/SubjectBreakdown"
+import GoalPanel from "../components/stats/GoalPanel"
+import SessionLog, { type ManualRange } from "../components/stats/SessionLog"
 import MenuModal from "../components/common/MenuModal"
 import AlertDialog from "../components/common/AlertDialog"
 
@@ -128,7 +131,11 @@ export default function StudyStatsPage() {
   const { data: logs, isLoading: isLogsLoading } = useFetchStudyLogs(userId, range.from, range.to)
   const { data: dailyTotalRows } = useFetchStudyDailyTotals(userId, historyFrom, todayKey)
   const { data: categories } = useFetchCategories(userId)
+  const { data: goals } = useFetchStudyGoals(userId)
   const { mutate: deleteStudyLog } = useDeleteStudyLog(userId)
+  const { mutate: updateStudyLog, isPending: isUpdatingLog } = useUpdateStudyLog(userId)
+  const { mutate: addStudyLog, isPending: isAddingLog } = useAddStudyLog(userId)
+  const { mutate: upsertGoal, isPending: isSavingGoal } = useUpsertStudyGoal(userId)
 
   const pendingSegments = useTimerStore((state) => state.pendingSegments)
   const swRunning = useTimerStore((state) => state.swRunning)
@@ -155,6 +162,7 @@ export default function StudyStatsPage() {
   }, [dailyTotalRows, localSegments])
 
   const colorMap = useMemo(() => new Map((categories ?? []).map((category: TodoCategory) => [category.name, category.color])), [categories])
+  const goalOf = useCallback((dateKey: string) => goalForDate(goals ?? [], dateKey), [goals])
   const colorOf = useCallback((category: string | null) => (category ? getCategoryColor(category, colorMap.get(category)) : NEUTRAL_CATEGORY_COLOR), [colorMap])
 
   if (isAuthLoading || !isLoggedIn) {
@@ -183,6 +191,23 @@ export default function StudyStatsPage() {
     setView("day")
   }
 
+  // ------------------------------ 하루 목표 ------------------------------
+  // 주간/월간: 오늘까지 지난 날 중 목표가 있었던 날 수 대비 달성한 날 수
+  const goalDayKeys = Array.from({ length: elapsedDays }, (_, index) => toDateKey(addDays(parseDateKey(range.from), index))).filter((dateKey) => goalOf(dateKey) > 0)
+  const achievedGoalDays = goalDayKeys.filter((dateKey) => (dailyTotalsInRange.get(dateKey) ?? 0) >= goalOf(dateKey)).length
+
+  const handleSaveGoal = (dailyGoalSec: number, onDone: () => void) => upsertGoal({ effectiveFrom: todayKey, dailyGoalSec }, { onSuccess: onDone })
+
+  // ------------------------------ 구간 수동 편집 ------------------------------
+  const handleUpdateSegment = (segment: StudySegment, { startMs, endMs, category }: ManualRange, onDone: () => void) => {
+    if (segment.serverId == null) return
+    updateStudyLog({ id: segment.serverId, startedAt: startMs, endedAt: endMs, category }, { onSuccess: onDone })
+  }
+
+  const handleAddSegment = ({ startMs, endMs, category }: ManualRange, onDone: () => void) => {
+    addStudyLog({ clientId: crypto.randomUUID(), studyDate: range.from, category, startedAt: startMs, endedAt: endMs }, { onSuccess: onDone })
+  }
+
   const handleDeleteSegment = (segment: StudySegment) => {
     if (segment.serverId == null) return
     const serverId = segment.serverId
@@ -203,6 +228,7 @@ export default function StudyStatsPage() {
             dayLabel: `${date.getMonth() + 1}/${date.getDate()}`,
             totals,
             total: totals.reduce((sum, item) => sum + item.sec, 0),
+            goalSec: goalOf(dateKey),
           }
         })
       : []
@@ -336,48 +362,44 @@ export default function StudyStatsPage() {
                 </StatsPanel>
               )}
               {view === "week" && (
-                <StatsPanel title="WEEKLY_LOG" aside={<span className="text-[9px] font-bold text-[#1A3A4B]/50">막대를 누르면 그날 타임테이블</span>}>
+                <StatsPanel title="WEEKLY_LOG" aside={<span className="text-[9px] font-bold text-[#1A3A4B]/50"><span className="text-[#F5A623]">┅</span> 목표 · 막대를 누르면 그날 타임테이블</span>}>
                   <WeeklyBarChart days={weekDays} colorOf={colorOf} todayKey={todayKey} onSelectDay={selectDay} />
                 </StatsPanel>
               )}
               {view === "month" && (
                 <StatsPanel title="MONTHLY_MAP" aside={<span className="text-[9px] font-bold text-[#1A3A4B]/50">칸을 누르면 그날 타임테이블</span>}>
-                  <MonthlyHeatmap year={anchor.getFullYear()} month={anchor.getMonth()} dailyTotals={dailyTotalsInRange} todayKey={todayKey} onSelectDay={selectDay} />
+                  <MonthlyHeatmap year={anchor.getFullYear()} month={anchor.getMonth()} dailyTotals={dailyTotalsInRange} goalOf={goalOf} todayKey={todayKey} onSelectDay={selectDay} />
                 </StatsPanel>
               )}
             </div>
 
             {/* 우측: 과목 비율 + (일간) 구간 기록 */}
             <div className="lg:col-span-2 flex flex-col gap-5">
+              <GoalPanel
+                currentGoalSec={goalOf(todayKey)}
+                todayLabel={formatDisplayDate(parseDateKey(todayKey))}
+                summary={view === "day" ? { mode: "day", goalSec: goalOf(range.from), studiedSec: totalSec } : { mode: "period", achievedDays: achievedGoalDays, goalDays: goalDayKeys.length }}
+                isSaving={isSavingGoal}
+                onSave={handleSaveGoal}
+              />
+
               <StatsPanel title="SUBJECTS">
                 <SubjectBreakdown totals={categoryTotals} colorOf={colorOf} />
               </StatsPanel>
 
               {view === "day" && (
                 <StatsPanel title="SESSION_LOG" aside={<span className="text-[9px] font-bold text-[#1A3A4B]/50">{segments.length}개</span>}>
-                  {segments.length === 0 ? (
-                    <div className="py-6 text-xs font-bold text-[#1A3A4B]/40 text-center">스톱워치를 START 하면 여기에 쌓여요.</div>
-                  ) : (
-                    <ul className="flex flex-col max-h-[320px] overflow-y-auto holonet-scrollbar pr-2">
-                      {segments.map((segment) => (
-                        <li key={segment.key} className="flex items-center gap-2 py-1.5 border-b border-[#1A3A4B]/10 last:border-b-0 text-[11px]">
-                          <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${colorOf(segment.category).dot}`} />
-                          <span className="font-bold tabular-nums shrink-0">
-                            {formatClockTime(segment.startMs)}–{formatClockTime(segment.endMs)}
-                          </span>
-                          <span className="truncate min-w-0 flex-1 text-[#1A3A4B]/70">{segment.category ?? "미분류"}</span>
-                          <span className="font-black tabular-nums shrink-0">{formatHM(segmentSec(segment))}</span>
-                          {segment.source === "server" && (
-                            <button onClick={() => handleDeleteSegment(segment)} className="text-[9px] font-bold text-[#1A3A4B]/30 hover:text-red-600 shrink-0 cursor-pointer">
-                              삭제
-                            </button>
-                          )}
-                          {segment.source === "live" && <span className="text-[9px] font-black text-emerald-700 shrink-0">진행 중</span>}
-                          {segment.source === "pending" && <span className="text-[9px] font-bold text-[#1A3A4B]/40 shrink-0">동기화 대기</span>}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                  <SessionLog
+                    segments={segments}
+                    studyDateKey={range.from}
+                    categoryNames={(categories ?? []).map((category: TodoCategory) => category.name)}
+                    colorOf={colorOf}
+                    canAdd={range.from <= todayKey}
+                    isSaving={isUpdatingLog || isAddingLog}
+                    onDelete={handleDeleteSegment}
+                    onUpdate={handleUpdateSegment}
+                    onAdd={handleAddSegment}
+                  />
                 </StatsPanel>
               )}
             </div>

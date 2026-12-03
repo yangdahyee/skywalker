@@ -4,6 +4,8 @@ import { useNavigate } from "react-router-dom"
 import { useTimerViewModel } from "../hooks/useTimerViewModel"
 import { useAuthStore } from "../store/useAuthStore"
 import { useFetchCategories } from "../hooks/queries/use-fetch-categories"
+import { useFetchStudyGoals } from "../hooks/queries/use-fetch-study-logs"
+import { formatHM, goalForDate } from "../utils/studyStats"
 import { getCategoryColor, NEUTRAL_CATEGORY_COLOR } from "../utils/categoryColor"
 import type { TodoCategory } from "../types/todos"
 import MenuModal from "../components/common/MenuModal"
@@ -12,12 +14,18 @@ export default function StopwatchPage() {
   // -----------------------------------------------------------------------
   // 커스텀 훅에서 정제된 데이터와 액션 리모컨만
   // -----------------------------------------------------------------------
-  const { timeDisplay, swRunning, actionLabel, handleAction, studyDateLabel, subject, setSubject, pendingCount } = useTimerViewModel()
+  const { timeDisplay, swTime, swRunning, actionLabel, handleAction, studyDateKey, studyDateLabel, subject, setSubject, pendingCount } = useTimerViewModel()
   const navigate = useNavigate()
 
   // 과목 선택은 로그인 사용자의 todo 카테고리를 그대로 재사용 (집중 타이머와 같은 분류 체계 → 통계에서 한 기준으로 합산)
   const { user, isLoggedIn } = useAuthStore()
   const { data: categories } = useFetchCategories(user?.id)
+
+  // 오늘(공부일)의 목표 — 목표 이력 중 오늘 적용되는 값
+  const { data: goals } = useFetchStudyGoals(user?.id)
+  const goalSec = goals ? goalForDate(goals, studyDateKey) : 0
+  const goalPct = goalSec > 0 ? Math.min(100, (swTime / 1000 / goalSec) * 100) : 0
+  const isGoalReached = goalSec > 0 && swTime / 1000 >= goalSec
 
   // holo 페이지와 동일하게, 데스크탑 메뉴 아이콘 대신 R2-D2를 눌러서 메뉴 모달을 오픈
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -122,6 +130,34 @@ export default function StopwatchPage() {
           <p>TODAY · {studyDateLabel}</p>
           <p className="opacity-50 text-[8px] tracking-[0.45em]">DAY RESETS AT 05:00</p>
         </div>
+
+        {/* 하루 목표 진행 게이지 — 눈금 25/50/75%, 달성 시 GOAL CLEAR */}
+        {isLoggedIn && goals && (
+          <button
+            type="button"
+            onClick={() => navigate("/stats")}
+            className="mt-5 w-full max-w-sm px-4 flex flex-col gap-1.5 cursor-pointer group"
+            title={goalSec > 0 ? "통계에서 목표 바꾸기" : "통계에서 하루 목표 설정하기"}
+          >
+            {goalSec > 0 ? (
+              <>
+                <div className="flex items-center justify-between text-[10px] font-black tracking-widest text-[#1A3A4B]">
+                  <span>{isGoalReached ? "GOAL CLEAR ✓" : `GOAL ${formatHM(goalSec)}`}</span>
+                  <span className="tabular-nums">{Math.floor(goalPct)}%</span>
+                </div>
+                <div className="relative h-2.5 w-full border-2 border-[#1A3A4B] rounded-full bg-[#A2C3DC]/60 overflow-hidden">
+                  <div className={`h-full transition-[width] duration-500 ${isGoalReached ? "bg-[#F5A623]" : "bg-[#1A3A4B]"}`} style={{ width: `${goalPct}%` }} />
+                  {[25, 50, 75].map((tick) => (
+                    <span key={tick} className="absolute top-0 bottom-0 w-px bg-[#FFFDF9]/70" style={{ left: `${tick}%` }} />
+                  ))}
+                </div>
+                {!isGoalReached && <span className="text-[9px] font-bold text-[#1A3A4B]/50 text-right">남은 시간 {formatHM(Math.max(0, goalSec - Math.floor(swTime / 1000)))}</span>}
+              </>
+            ) : (
+              <span className="mx-auto text-[10px] font-black tracking-widest text-[#1A3A4B]/60 border-b border-dashed border-[#1A3A4B]/40 group-hover:text-[#1A3A4B]">🎯 하루 목표 설정하기</span>
+            )}
+          </button>
+        )}
 
         {/* 과목 선택 칩 — 공부 중에 바꾸면 그 시점에서 구간이 나뉘어 과목별로 따로 기록된다 */}
         {isLoggedIn && categories && categories.length > 0 && (

@@ -8,6 +8,7 @@ import { useState, useEffect } from "react"
 import { useAuthStore } from "./store/useAuthStore"
 import { supabase } from "./shared/supabaseClient"
 import { useStudyLogSync } from "./hooks/useStudyLogSync"
+import StudyTimerOverlay from "./components/stopwatch/StudyTimerOverlay"
 
 function App() {
   const { isStarfieldEnabled, isSpecialCursorEnabled } = useEffectStore()
@@ -80,6 +81,9 @@ function App() {
           .cursor-none, .cursor-none * { cursor: none !important; }
         }
       `}</style>
+
+      {/* 스톱워치 전역 안내 - "아직 공부 중?" 확인 / 자동 정지 안내 / 목표 달성 알림 (어느 페이지에 있든 동작) */}
+      <StudyTimerOverlay />
 
       {/* 전역 토스트 - 쓰기 작업 성공/실패 피드백을 사이트 데이터패드 톤으로 통일해서 노출 */}
       <Toaster

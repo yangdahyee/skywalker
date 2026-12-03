@@ -21,11 +21,12 @@ interface MonthlyHeatmapProps {
   year: number
   month: number
   dailyTotals: Map<string, number>
+  goalOf: (dateKey: string) => number // 그날 적용된 목표(초), 0이면 목표 없음
   todayKey: string
   onSelectDay: (dateKey: string) => void
 }
 
-export default function MonthlyHeatmap({ year, month, dailyTotals, todayKey, onSelectDay }: MonthlyHeatmapProps) {
+export default function MonthlyHeatmap({ year, month, dailyTotals, goalOf, todayKey, onSelectDay }: MonthlyHeatmapProps) {
   const { containerRef, bind, tooltip } = useChartTooltip()
   const cells = useMemo(() => getMonthGridDays(year, month), [year, month])
 
@@ -40,6 +41,8 @@ export default function MonthlyHeatmap({ year, month, dailyTotals, todayKey, onS
         {cells.map((cell) => {
           const sec = cell.isCurrentMonth ? (dailyTotals.get(cell.dateKey) ?? 0) : 0
           const isToday = cell.dateKey === todayKey
+          const goalSec = goalOf(cell.dateKey)
+          const isGoalReached = goalSec > 0 && sec >= goalSec
           if (!cell.isCurrentMonth) return <div key={cell.dateKey} className="aspect-square md:aspect-[4/3]" />
           return (
             <button
@@ -48,15 +51,23 @@ export default function MonthlyHeatmap({ year, month, dailyTotals, todayKey, onS
               onClick={() => onSelectDay(cell.dateKey)}
               {...bind(
                 <div>
-                  {cell.date.getMonth() + 1}/{cell.date.getDate()} · {sec > 0 ? formatHM(sec) : "기록 없음"}
+                  <div>
+                    {cell.date.getMonth() + 1}/{cell.date.getDate()} · {sec > 0 ? formatHM(sec) : "기록 없음"}
+                  </div>
+                  {goalSec > 0 && (
+                    <div className="opacity-70">
+                      목표 {formatHM(goalSec)} {isGoalReached ? "✓ 달성" : ""}
+                    </div>
+                  )}
                 </div>,
               )}
               aria-label={`${cell.date.getDate()}일 ${formatHM(sec)}`}
-              className={`aspect-square md:aspect-[4/3] rounded-[4px] flex flex-col items-start justify-between p-1 cursor-pointer transition-all hover:ring-2 hover:ring-[#4ECDC4] ${levelClass(sec)} ${
+              className={`relative aspect-square md:aspect-[4/3] rounded-[4px] flex flex-col items-start justify-between p-1 cursor-pointer transition-all hover:ring-2 hover:ring-[#4ECDC4] ${levelClass(sec)} ${
                 isToday ? "ring-2 ring-[#F5A623]" : ""
               }`}
             >
               <span className="text-[9px] font-black leading-none">{cell.date.getDate()}</span>
+              {isGoalReached && <span className="absolute top-0.5 right-1 text-[9px] font-black leading-none">✓</span>}
               {sec > 0 && <span className="hidden sm:block self-end text-[9px] font-bold tabular-nums leading-none">{formatShortHM(sec)}</span>}
             </button>
           )
@@ -71,6 +82,7 @@ export default function MonthlyHeatmap({ year, month, dailyTotals, todayKey, onS
           <span key={level.label} title={level.label} className={`w-3 h-3 rounded-[2px] ${level.className}`} />
         ))}
         <span>많음 (1h · 3h · 5h)</span>
+        <span className="ml-2">✓ 목표 달성</span>
       </div>
       {tooltip}
     </div>
