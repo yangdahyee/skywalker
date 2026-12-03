@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { useAuthStore } from "../store/useAuthStore"
-import { useTimerStore } from "../store/useTimerStore"
+import { useStudyTimerStore } from "../store/useStudyTimerStore"
 import { useFetchStudyLogs, useFetchStudyDailyTotals, useFetchStudyGoals } from "../hooks/queries/use-fetch-study-logs"
 import { useFetchCategories } from "../hooks/queries/use-fetch-categories"
 import { useAddStudyLog, useDeleteStudyLog, useUpdateStudyLog, useUpsertStudyGoal } from "../hooks/mutations/use-study-logs-mutation"
@@ -137,10 +137,10 @@ export default function StudyStatsPage() {
   const { mutate: addStudyLog, isPending: isAddingLog } = useAddStudyLog(userId)
   const { mutate: upsertGoal, isPending: isSavingGoal } = useUpsertStudyGoal(userId)
 
-  const pendingSegments = useTimerStore((state) => state.pendingSegments)
-  const swRunning = useTimerStore((state) => state.swRunning)
-  const segmentStart = useTimerStore((state) => state.segmentStart)
-  const subject = useTimerStore((state) => state.subject)
+  const pendingSegments = useStudyTimerStore((state) => state.pendingSegments)
+  const swRunning = useStudyTimerStore((state) => state.swRunning)
+  const segmentStart = useStudyTimerStore((state) => state.segmentStart)
+  const subject = useStudyTimerStore((state) => state.subject)
 
   // 아직 서버에 없는 로컬 구간들 (동기화 대기 + 진행 중)
   const localSegments = useMemo(() => {
@@ -255,9 +255,9 @@ export default function StudyStatsPage() {
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => navigate("/stopwatch")}
+              onClick={() => navigate("/study-stopwatch")}
               className="h-9 px-3 rounded-xl border-2 border-[#1A3A4B] flex items-center gap-1.5 text-[10px] font-black tracking-widest hover:bg-[#4ECDC4] transition-all cursor-pointer active:scale-95 bg-[#FFFDF9]/60 shadow-[2px_2px_0px_rgba(26,58,75,1)]"
-              title="스톱워치로 이동"
+              title="공부 스톱워치로 이동"
             >
               {swRunning && <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />}
               STOPWATCH

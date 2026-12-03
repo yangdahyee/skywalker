@@ -18,11 +18,13 @@ import TodoPage from "./pages/TodoPage"
 import FocusTimerPage from "./pages/FocusTimerPage"
 import HabitTrackerPage from "./pages/HabitTrackerPage"
 import StudyStatsPage from "./pages/StudyStatsPage"
+import StudyStopwatchPage from "./pages/StudyStopwatchPage"
 import ErrorPage from "./pages/ErrorPage"
 
 export interface RouteHandleMeta {
   transition: string
-  isMenu?: boolean // 메인 대시보드 카드에 노출할지 여부
+  isMenu?: boolean // 일반 모드 메인 대시보드 카드에 노출할지 여부
+  isStudyMenu?: boolean // 공부 모드(메인에서 그로구 클릭) 대시보드 카드에 노출할지 여부
   label?: string // "SYS_01"
   moduleName?: string // "LUKE_MODULE"
   status?: string // "READY"
@@ -161,12 +163,41 @@ export const appMainRoutes = [
               statusColorClass: "bg-violet-100 text-violet-700",
             },
           },
+          // ---------------------------------------------------------------------
+          // 공부 모드 모듈 — isStudyMenu: true인 라우트가 이 순서대로 공부 모드 카드로 노출된다
+          // ---------------------------------------------------------------------
+          {
+            path: "/study-stopwatch",
+            element: <StudyStopwatchPage />,
+            // 05시 기준 하루 누적 + 과목별 기록 저장 스톱워치 (일반 모드의 /stopwatch는 기록 없는 단순 스톱워치)
+            handle: {
+              transition: "random",
+              isStudyMenu: true,
+              label: "STD_01",
+              moduleName: "Study Watch",
+              status: "RECORDING",
+              statusColorClass: "bg-sky-100 text-sky-700",
+            },
+          },
+          {
+            path: "/stats",
+            element: <StudyStatsPage />,
+            handle: {
+              transition: "random",
+              isStudyMenu: true,
+              label: "STD_02",
+              moduleName: "Study Stats",
+              status: "ANALYZING",
+              statusColorClass: "bg-emerald-100 text-emerald-700",
+              requiresAuth: true,
+            },
+          },
           {
             path: "/todo",
             element: <TodoPage />,
             handle: {
               transition: "random",
-              // 메뉴(대시보드 카드/데스크탑 메뉴)에서는 제거, URL로만 접근 가능
+              isStudyMenu: true,
               label: "SYS_08",
               moduleName: "Daily Log",
               status: "ACTIVE",
@@ -179,7 +210,7 @@ export const appMainRoutes = [
             element: <FocusTimerPage />,
             handle: {
               transition: "random",
-              // 메뉴(대시보드 카드/데스크탑 메뉴)에서는 제거, URL로만 접근 가능
+              isStudyMenu: true,
               label: "SYS_09",
               moduleName: "Focus Timer",
               status: "ACTIVE",
@@ -190,14 +221,16 @@ export const appMainRoutes = [
           {
             path: "/habittracker",
             element: <HabitTrackerPage />,
-            // 메뉴(대시보드 카드/데스크탑 메뉴)에는 노출하지 않고 URL로만 접근 가능한 개인 전용 습관 인증 달력
-            handle: { transition: "random", requiresAuth: true },
-          },
-          {
-            path: "/stats",
-            element: <StudyStatsPage />,
-            // 스톱워치의 STATS 버튼으로 진입하는 공부 통계 페이지 (메뉴/대시보드에는 아직 노출하지 않음)
-            handle: { transition: "random", requiresAuth: true },
+            // 개인 전용 습관 인증 달력
+            handle: {
+              transition: "random",
+              isStudyMenu: true,
+              label: "STD_03",
+              moduleName: "Habit Tracker",
+              status: "DAILY",
+              statusColorClass: "bg-amber-100 text-amber-700",
+              requiresAuth: true,
+            },
           },
         ],
       },

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useAuthStore } from "../store/useAuthStore"
-import { useTimerStore } from "../store/useTimerStore"
+import { useStudyTimerStore } from "../store/useStudyTimerStore"
 import { insertStudyLogsApi } from "../api/studyLogs"
 
 const RETRY_DELAY_MS = 30 * 1000
@@ -11,7 +11,7 @@ const RETRY_DELAY_MS = 30 * 1000
 // - 실패해도 아웃박스에 그대로 남아 있으므로 잠시 뒤 재시도하면 된다(유실 없음). 백그라운드 작업이라 실패 토스트는 띄우지 않는다.
 export function useStudyLogSync() {
   const userId = useAuthStore((state) => state.user?.id)
-  const pendingSegments = useTimerStore((state) => state.pendingSegments)
+  const pendingSegments = useStudyTimerStore((state) => state.pendingSegments)
   const queryClient = useQueryClient()
   const inFlightRef = useRef(false)
   const [retryCount, setRetryCount] = useState(0)
@@ -24,7 +24,7 @@ export function useStudyLogSync() {
 
     insertStudyLogsApi(userId, batch)
       .then(() => {
-        useTimerStore.getState().ackSegments(batch.map((segment) => segment.clientId))
+        useStudyTimerStore.getState().ackSegments(batch.map((segment) => segment.clientId))
         queryClient.invalidateQueries({ queryKey: ["study-logs", userId] })
         queryClient.invalidateQueries({ queryKey: ["study-daily-totals", userId] })
       })

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
-import { useTimerStore, PRESENCE_CHECK_MS, PRESENCE_GRACE_MS } from "../../store/useTimerStore"
+import { useStudyTimerStore, PRESENCE_CHECK_MS, PRESENCE_GRACE_MS } from "../../store/useStudyTimerStore"
 import { useAuthStore } from "../../store/useAuthStore"
 import { useFetchStudyGoals } from "../../hooks/queries/use-fetch-study-logs"
 import { formatClockTime, formatHM, goalForDate } from "../../utils/studyStats"
@@ -30,8 +30,8 @@ const primaryButton =
 const secondaryButton = "px-3 py-2 border border-[#1A3A4B] rounded-sm text-xs font-bold text-[#1A3A4B] hover:bg-[#1A3A4B]/10 active:scale-95 transition-all cursor-pointer"
 
 function PresenceCheckDialog({ lastConfirmedAt }: { lastConfirmedAt: number }) {
-  const confirmPresence = useTimerStore((state) => state.confirmPresence)
-  const stopTimerAt = useTimerStore((state) => state.stopTimerAt)
+  const confirmPresence = useStudyTimerStore((state) => state.confirmPresence)
+  const stopTimerAt = useStudyTimerStore((state) => state.stopTimerAt)
   const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
@@ -64,18 +64,18 @@ function PresenceCheckDialog({ lastConfirmedAt }: { lastConfirmedAt: number }) {
 export default function StudyTimerOverlay() {
   const navigate = useNavigate()
   const userId = useAuthStore((state) => state.user?.id)
-  const swRunning = useTimerStore((state) => state.swRunning)
-  const presenceCheckDue = useTimerStore((state) => state.presenceCheckDue)
-  const lastConfirmedAt = useTimerStore((state) => state.lastConfirmedAt)
-  const autoStopNotice = useTimerStore((state) => state.autoStopNotice)
-  const dismissAutoStopNotice = useTimerStore((state) => state.dismissAutoStopNotice)
-  const studyDateKey = useTimerStore((state) => state.studyDateKey)
+  const swRunning = useStudyTimerStore((state) => state.swRunning)
+  const presenceCheckDue = useStudyTimerStore((state) => state.presenceCheckDue)
+  const lastConfirmedAt = useStudyTimerStore((state) => state.lastConfirmedAt)
+  const autoStopNotice = useStudyTimerStore((state) => state.autoStopNotice)
+  const dismissAutoStopNotice = useStudyTimerStore((state) => state.dismissAutoStopNotice)
+  const studyDateKey = useStudyTimerStore((state) => state.studyDateKey)
 
   // ------------------------------ 목표 달성 알림 ------------------------------
   const { data: goals } = useFetchStudyGoals(userId)
   const goalSec = goals ? goalForDate(goals, studyDateKey) : 0
   // swTime은 10ms마다 바뀌지만, boolean으로 좁혀서 구독하므로 달성 여부가 바뀔 때만 리렌더된다
-  const isGoalReached = useTimerStore((state) => goalSec > 0 && state.swTime >= goalSec * 1000)
+  const isGoalReached = useStudyTimerStore((state) => goalSec > 0 && state.swTime >= goalSec * 1000)
   const goalWatchRef = useRef<{ key: string; reached: boolean } | null>(null)
 
   useEffect(() => {
