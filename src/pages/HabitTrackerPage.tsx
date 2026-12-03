@@ -17,6 +17,7 @@ import AlertDialog from "../components/common/AlertDialog"
 import StudyNav from "../components/study/StudyNav"
 
 const WEEKDAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"]
+const WEEKDAY_ROW_PX = 32 // 요일 줄 높이 + 아래 여백 (달력 크기 계산용 근삿값)
 const MEMO_MAX = 200
 const MAX_FILE_MB = 8
 
@@ -43,6 +44,7 @@ export default function HabitTrackerPage() {
   const monthEnd = toDateKey(new Date(year, month + 1, 0))
   const todayKey = toStudyDateKey() // 공부 모드 공통: 새벽 5시 전은 전날로 본다
   const gridDays = useMemo(() => getMonthGridDays(year, month), [year, month])
+  const weekCount = gridDays.length / 7 // 달에 따라 4~6주
 
   const { data: logs, isLoading: isLogsLoading } = useFetchHabitLogs(userId, monthKey, monthStart, monthEnd)
   const { data: categories } = useFetchHabitCategories(userId)
@@ -219,59 +221,73 @@ export default function HabitTrackerPage() {
         </div>
       </div>
 
-      {/* 달력 본문 */}
-      <main className="relative z-10 flex-1 px-4 md:px-10 py-6 max-w-5xl w-full mx-auto overflow-y-auto holonet-scrollbar">
-        {isLogsLoading && <div className="text-center py-10 text-xs font-bold tracking-widest text-[#1A3A4B] animate-pulse">📟 DATAPAD_SYNCING: LOADING RECORDS...</div>}
+      {/* 달력 본문 — 남은 화면(가로·세로) 안에 한 달이 통째로 들어가도록 크기를 맞춘다.
+          칸 크기를 가로폭으로만 정하면(aspect-square) 노트북 화면에서 6주짜리 달의 아래가 잘려 스크롤해야 했다.
+          바깥 상자를 size 컨테이너로 두고, 달력 폭 = min(가로 전체, (세로 - 요일 줄) × 7 / 주 수)로 계산해 칸이 거의 정사각형을 유지한다. */}
+      <main className="relative z-10 flex-1 min-h-0 px-4 md:px-10 py-4 md:py-5 max-w-5xl w-full mx-auto flex flex-col">
+        {isLogsLoading && (
+          <div className="absolute inset-x-0 top-1 z-20 text-center text-[10px] font-bold tracking-widest text-[#1A3A4B] animate-pulse pointer-events-none">📟 DATAPAD_SYNCING: LOADING RECORDS...</div>
+        )}
 
-        <div className="grid grid-cols-7 gap-1.5 md:gap-2 mb-1.5 md:mb-2">
-          {WEEKDAY_LABELS.map((label, idx) => (
-            <div key={label} className={`text-center text-[10px] font-black tracking-widest py-1 ${idx === 0 ? "text-red-700/70" : idx === 6 ? "text-blue-700/70" : "text-[#1A3A4B]/60"}`}>
-              {label}
+        <div className="flex-1 min-h-0 [container-type:size]">
+          <div
+            className="mx-auto flex flex-col"
+            style={{
+              width: `min(100cqw, calc((100cqh - ${WEEKDAY_ROW_PX}px) * 7 / ${weekCount}))`,
+              height: `min(100cqh, calc(100cqw * ${weekCount} / 7 + ${WEEKDAY_ROW_PX}px))`,
+            }}
+          >
+            <div className="shrink-0 grid grid-cols-7 gap-1.5 md:gap-2 mb-1.5 md:mb-2">
+              {WEEKDAY_LABELS.map((label, idx) => (
+                <div key={label} className={`text-center text-[10px] font-black tracking-widest py-1 ${idx === 0 ? "text-red-700/70" : idx === 6 ? "text-blue-700/70" : "text-[#1A3A4B]/60"}`}>
+                  {label}
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
 
-        <div className="grid grid-cols-7 gap-1.5 md:gap-2">
-          {gridDays.map((cell) => {
-            const dayLogs = logsByDate.get(cell.dateKey) ?? []
-            const isFuture = cell.dateKey > todayKey
-            const isToday = cell.dateKey === todayKey
-            const isClickable = cell.isCurrentMonth && !isFuture
-            const cover = dayLogs[0]
-            const categoriesToday = Array.from(new Set(dayLogs.map((l) => l.category)))
+            <div className="flex-1 min-h-0 grid grid-cols-7 gap-1.5 md:gap-2" style={{ gridTemplateRows: `repeat(${weekCount}, minmax(0, 1fr))` }}>
+              {gridDays.map((cell) => {
+                const dayLogs = logsByDate.get(cell.dateKey) ?? []
+                const isFuture = cell.dateKey > todayKey
+                const isToday = cell.dateKey === todayKey
+                const isClickable = cell.isCurrentMonth && !isFuture
+                const cover = dayLogs[0]
+                const categoriesToday = Array.from(new Set(dayLogs.map((l) => l.category)))
 
-            return (
-              <button
-                key={cell.dateKey}
-                type="button"
-                disabled={!isClickable}
-                onClick={() => setSelectedDateKey(cell.dateKey)}
-                className={`relative aspect-square rounded-md overflow-hidden border-2 transition-all group ${
-                  isClickable ? "cursor-pointer hover:-translate-y-0.5" : "cursor-default"
-                } ${isToday ? "border-[#1A3A4B] shadow-[3px_3px_0px_rgba(26,58,75,0.5)]" : "border-[#1A3A4B]/25"} ${
-                  !cell.isCurrentMonth ? "opacity-25" : isFuture ? "opacity-40" : "bg-[#FFFDF9]/50"
-                }`}
-              >
-                {cover?.signedUrl && <img src={cover.signedUrl} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
-                {cover && <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent pointer-events-none" />}
-                {!cover && isClickable && <span className="absolute inset-0 flex items-center justify-center text-[#1A3A4B]/10 group-hover:text-[#1A3A4B]/40 text-lg font-black transition-colors">+</span>}
+                return (
+                  <button
+                    key={cell.dateKey}
+                    type="button"
+                    disabled={!isClickable}
+                    onClick={() => setSelectedDateKey(cell.dateKey)}
+                    className={`relative h-full min-h-0 rounded-md overflow-hidden border-2 transition-all group ${
+                      isClickable ? "cursor-pointer hover:-translate-y-0.5" : "cursor-default"
+                    } ${isToday ? "border-[#1A3A4B] shadow-[3px_3px_0px_rgba(26,58,75,0.5)]" : "border-[#1A3A4B]/25"} ${
+                      !cell.isCurrentMonth ? "opacity-25" : isFuture ? "opacity-40" : "bg-[#FFFDF9]/50"
+                    }`}
+                  >
+                    {cover?.signedUrl && <img src={cover.signedUrl} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
+                    {cover && <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent pointer-events-none" />}
+                    {!cover && isClickable && <span className="absolute inset-0 flex items-center justify-center text-[#1A3A4B]/10 group-hover:text-[#1A3A4B]/40 text-lg font-black transition-colors">+</span>}
 
-                <span className={`absolute top-1 left-1 text-[9px] md:text-[10px] font-black ${cover ? "text-white" : "text-[#1A3A4B]"}`}>{cell.date.getDate()}</span>
+                    <span className={`absolute top-1 left-1 text-[9px] md:text-[10px] font-black ${cover ? "text-white" : "text-[#1A3A4B]"}`}>{cell.date.getDate()}</span>
 
-                {dayLogs.length > 1 && (
-                  <span className="absolute top-1 right-1 text-[8px] font-black bg-[#1A3A4B] text-[#B0CDE2] px-1 py-0.5 rounded-xs leading-none">+{dayLogs.length}</span>
-                )}
+                    {dayLogs.length > 1 && (
+                      <span className="absolute top-1 right-1 text-[8px] font-black bg-[#1A3A4B] text-[#B0CDE2] px-1 py-0.5 rounded-xs leading-none">+{dayLogs.length}</span>
+                    )}
 
-                {categoriesToday.length > 0 && (
-                  <div className="absolute bottom-1 left-1 flex gap-0.5">
-                    {categoriesToday.slice(0, 4).map((name) => (
-                      <span key={name} className={`w-1.5 h-1.5 rounded-full ${getCategoryColor(name, categoryColorMap.get(name)).dot} ring-1 ring-white/70`} />
-                    ))}
-                  </div>
-                )}
-              </button>
-            )
-          })}
+                    {categoriesToday.length > 0 && (
+                      <div className="absolute bottom-1 left-1 flex gap-0.5">
+                        {categoriesToday.slice(0, 4).map((name) => (
+                          <span key={name} className={`w-1.5 h-1.5 rounded-full ${getCategoryColor(name, categoryColorMap.get(name)).dot} ring-1 ring-white/70`} />
+                        ))}
+                      </div>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
         </div>
       </main>
 
