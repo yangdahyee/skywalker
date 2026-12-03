@@ -7,13 +7,14 @@ import { useFetchFocusSessions } from "../hooks/queries/use-fetch-focus-sessions
 import { useCreateTodo, useToggleTodo } from "../hooks/mutations/use-todos-mutation"
 import { useCreateFocusSession, useCompleteFocusSession, useUpdateFocusSession, useDeleteFocusSession } from "../hooks/mutations/use-focus-sessions-mutation"
 import { useAlertDialog } from "../hooks/useAlertDialog"
-import { toDateKey, addDays, formatDisplayDate } from "../utils/date"
+import { toDateKey, addDays, formatDisplayDate, toStudyDateKey, getStudyDate } from "../utils/date"
 import { getCategoryColor } from "../utils/categoryColor"
 import { requestNotificationPermission, unlockAudioContext, fireSessionEndAlerts } from "../utils/notify"
 import type { TodoCategory } from "../types/todos"
 import type { FocusSession } from "../types/focusSession"
 import MenuModal from "../components/common/MenuModal"
 import AlertDialog from "../components/common/AlertDialog"
+import StudyNav from "../components/study/StudyNav"
 
 type Phase = "idle" | "running" | "reflecting"
 
@@ -66,7 +67,7 @@ export default function FocusTimerPage() {
   const navigate = useNavigate()
   const { user, isLoggedIn, isLoading: isAuthLoading } = useAuthStore()
   const userId = user?.id
-  const todayKey = toDateKey(new Date())
+  const todayKey = toStudyDateKey() // 공부 모드 공통: 새벽 5시 전은 전날로 본다
 
   useEffect(() => {
     if (!isAuthLoading && !isLoggedIn) {
@@ -147,7 +148,7 @@ export default function FocusTimerPage() {
   }, [reflectionRemainingSec, phase])
 
   // 기록(리더보드) 조회용 날짜 상태
-  const [historyDate, setHistoryDate] = useState(() => new Date())
+  const [historyDate, setHistoryDate] = useState(() => getStudyDate())
   const historyDateKey = toDateKey(historyDate)
   const { data: sessions, isLoading: isSessionsLoading } = useFetchFocusSessions(userId, historyDateKey)
   const { mutate: updateSession } = useUpdateFocusSession(userId, historyDateKey)
@@ -290,6 +291,7 @@ export default function FocusTimerPage() {
           </button>
         </div>
       </header>
+      <StudyNav />
 
       <main className="relative z-10 flex-1 flex px-4 md:px-8 py-6 overflow-y-auto holonet-scrollbar">
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 items-start max-w-6xl w-full m-auto">

@@ -37,6 +37,7 @@ import GoalPanel from "../components/stats/GoalPanel"
 import SessionLog, { type ManualRange } from "../components/stats/SessionLog"
 import MenuModal from "../components/common/MenuModal"
 import AlertDialog from "../components/common/AlertDialog"
+import StudyNav from "../components/study/StudyNav"
 
 type ViewMode = "day" | "week" | "month"
 
@@ -276,6 +277,7 @@ export default function StudyStatsPage() {
           </div>
         </div>
       </header>
+      <StudyNav />
 
       {/* 보기 전환 + 기간 이동 바 */}
       <div className="relative z-30 w-full border-b border-dashed border-[#1A3A4B]/40 bg-[#A2C3DC]/40 backdrop-blur-xs shrink-0">

@@ -1,254 +1,340 @@
 // src/pages/StudyStopwatchPage.tsx
-// 공부 모드 스톱워치 — 05시 기준 하루 누적, 과목별 구간 기록, 목표 게이지, 통계 연결
-import { useState } from "react"
-import { useNavigate } from "react-router-dom"
+// 공부 모드 스톱워치 — 열품타식 대시보드.
+// 왼쪽: 오늘(05시 기준) 총 공부시간 + 시작/정지 + 목표 게이지
+// 오른쪽: 과목 목록(과목별 오늘 시간 + ▶ 바로 시작/전환 + 과목 추가) / 오늘 요약(미니 타임라인, 통계 바로가기)
+// 데스크탑은 한 화면에 고정(목록만 내부 스크롤), 모바일은 세로로 쌓고 페이지 스크롤.
+import { useMemo, useState } from "react"
+import { Link, useNavigate } from "react-router-dom"
 import { useStudyTimerViewModel } from "../hooks/useStudyTimerViewModel"
 import { useAuthStore } from "../store/useAuthStore"
 import { useFetchCategories } from "../hooks/queries/use-fetch-categories"
-import { useFetchStudyGoals } from "../hooks/queries/use-fetch-study-logs"
-import { formatHM, goalForDate } from "../utils/studyStats"
-import { getCategoryColor, NEUTRAL_CATEGORY_COLOR } from "../utils/categoryColor"
+import { useFetchStudyGoals, useFetchStudyLogs } from "../hooks/queries/use-fetch-study-logs"
+import { useUpsertStudyGoal } from "../hooks/mutations/use-study-logs-mutation"
+import { useCreateCategory } from "../hooks/mutations/use-categories-mutation"
+import { getStudyDayStartMs, parseDateKey } from "../utils/date"
+import { formatClockTime, formatHM, goalForDate, longestSec, mergeSegments, totalsByCategory } from "../utils/studyStats"
+import { CATEGORY_COLOR_PALETTE, getCategoryColor, NEUTRAL_CATEGORY_COLOR } from "../utils/categoryColor"
 import type { TodoCategory } from "../types/todos"
+import GoalEditor from "../components/stats/GoalEditor"
+import StatsPanel from "../components/stats/StatsPanel"
+import StudyNav from "../components/study/StudyNav"
 import MenuModal from "../components/common/MenuModal"
 
+const DAY_MS = 24 * 60 * 60 * 1000
+const TIMELINE_TICKS = ["05", "09", "13", "17", "21", "01", "05"]
+
+// 과목별 시간 표기: 1:05:09 / 0:12:30
+const formatHMS = (totalSec: number) => {
+  const safe = Math.max(0, Math.floor(totalSec))
+  const hours = Math.floor(safe / 3600)
+  const minutes = Math.floor((safe % 3600) / 60)
+  const seconds = safe % 60
+  return `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+}
+
+interface SubjectRow {
+  name: string | null
+  sec: number
+}
+
 export default function StudyStopwatchPage() {
-  // -----------------------------------------------------------------------
-  // 커스텀 훅에서 정제된 데이터와 액션 리모컨만
-  // -----------------------------------------------------------------------
-  const { timeDisplay, swTime, swRunning, actionLabel, handleAction, studyDateKey, studyDateLabel, subject, setSubject, pendingCount } = useStudyTimerViewModel()
   const navigate = useNavigate()
+  const { timeDisplay, swTime, swRunning, actionLabel, handleAction, studyDateKey, studyDateLabel, subject, setSubject, startTimer, stopTimer, pendingSegments, pendingCount, liveSegment } =
+    useStudyTimerViewModel()
 
-  // 과목 선택은 로그인 사용자의 todo 카테고리를 그대로 재사용 (집중 타이머와 같은 분류 체계 → 통계에서 한 기준으로 합산)
   const { user, isLoggedIn } = useAuthStore()
-  const { data: categories } = useFetchCategories(user?.id)
+  const userId = user?.id
+  const { data: categories } = useFetchCategories(userId)
+  const { data: todayLogs } = useFetchStudyLogs(userId, studyDateKey, studyDateKey)
+  const { data: goals } = useFetchStudyGoals(userId)
+  const { mutate: upsertGoal, isPending: isSavingGoal } = useUpsertStudyGoal(userId)
+  const { mutate: createCategory, isPending: isCreatingCategory } = useCreateCategory(userId)
 
-  // 오늘(공부일)의 목표 — 목표 이력 중 오늘 적용되는 값
-  const { data: goals } = useFetchStudyGoals(user?.id)
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [isGoalEditorOpen, setIsGoalEditorOpen] = useState(false)
+  const [newSubjectName, setNewSubjectName] = useState("")
+
+  // ------------------------------ 오늘 기록 (서버 + 동기화 대기 + 진행 중) ------------------------------
+  const todaySegments = useMemo(
+    () => mergeSegments(todayLogs ?? [], pendingSegments, liveSegment).filter((segment) => segment.studyDate === studyDateKey),
+    [todayLogs, pendingSegments, liveSegment, studyDateKey],
+  )
+  const secByCategory = useMemo(() => new Map(totalsByCategory(todaySegments).map((item) => [item.category, item.sec])), [todaySegments])
+
+  // 과목 목록 = 등록된 과목(등록 순) + 미분류 + 오늘 기록엔 있지만 지금은 삭제된 과목
+  const subjectRows: SubjectRow[] = useMemo(() => {
+    const names = (categories ?? []).map((category: TodoCategory) => category.name)
+    const extra = [...secByCategory.keys()].filter((name): name is string => name != null && !names.includes(name))
+    return [...names, ...extra, null].map((name) => ({ name, sec: secByCategory.get(name) ?? 0 }))
+  }, [categories, secByCategory])
+
+  const colorMap = useMemo(() => new Map((categories ?? []).map((category: TodoCategory) => [category.name, category.color])), [categories])
+  const colorOf = (name: string | null) => (name ? getCategoryColor(name, colorMap.get(name)) : NEUTRAL_CATEGORY_COLOR)
+
+  // ------------------------------ 목표 ------------------------------
   const goalSec = goals ? goalForDate(goals, studyDateKey) : 0
   const goalPct = goalSec > 0 ? Math.min(100, (swTime / 1000 / goalSec) * 100) : 0
   const isGoalReached = goalSec > 0 && swTime / 1000 >= goalSec
+  const handleSaveGoal = (dailyGoalSec: number) => upsertGoal({ effectiveFrom: studyDateKey, dailyGoalSec }, { onSuccess: () => setIsGoalEditorOpen(false) })
 
-  // holo 페이지와 동일하게, 데스크탑 메뉴 아이콘 대신 R2-D2를 눌러서 메뉴 모달을 오픈
-  const [isMenuOpen, setIsMenuOpen] = useState(false)
+  // ------------------------------ 과목 조작 (열품타식: 과목 ▶ = 그 과목으로 바로 시작/전환) ------------------------------
+  const handleSubjectPlay = (name: string | null) => {
+    if (swRunning && subject === name) {
+      stopTimer()
+      return
+    }
+    setSubject(name) // 돌고 있었다면 여기서 구간이 끊기고 새 과목으로 이어진다
+    if (!swRunning) startTimer()
+  }
+
+  const handleAddSubject = (e: React.FormEvent) => {
+    e.preventDefault()
+    const name = newSubjectName.trim()
+    if (!name || !userId) return
+    // 아직 안 쓰인 색을 먼저 배정해 과목끼리 색이 겹치지 않게
+    const usedColors = new Set((categories ?? []).map((category: TodoCategory) => category.color))
+    const color = (CATEGORY_COLOR_PALETTE.find((option) => !usedColors.has(option.key)) ?? CATEGORY_COLOR_PALETTE[(categories?.length ?? 0) % CATEGORY_COLOR_PALETTE.length]).key
+    createCategory({ name, color }, { onSuccess: () => setNewSubjectName("") })
+  }
+
+  // ------------------------------ 오늘 요약 ------------------------------
+  const dayStartMs = getStudyDayStartMs(parseDateKey(studyDateKey))
+  const firstSegment = todaySegments[0]
 
   return (
-    /**
-     * =====================================================================
-     * 베이스 톤 : 연한 매트 아쿠아 스킨 (#B2D0E5)
-     * =====================================================================
-     */
-    <div className="relative flex flex-col h-screen w-full items-center justify-between overflow-hidden bg-[#B2D0E5] select-none p-4 md:p-8 text-[#1A3A4B]">
-      {/* 아날로그 도면 종이 질감 오버레이 */}
-      <div className="absolute inset-0 opacity-[0.08] pointer-events-none z-10 mix-blend-overlay bg-[url('https://www.transparenttextures.com/patterns/stardust.png')]" />
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#2D4D5C_1px,transparent_1px),linear-gradient(to_bottom,#2D4D5C_1px,transparent_1px)] bg-[size:2rem_2rem] opacity-[0.07] pointer-events-none z-0" />
+    <div className="relative h-screen w-full bg-[#B2D0E5] text-[#1A3A4B] font-mono flex flex-col overflow-hidden select-none">
+      {/* 배경 레이어 — 공부 모드 공용 데이터패드 톤 */}
+      <div className="absolute inset-0 opacity-[0.05] pointer-events-none z-0 mix-blend-overlay bg-[url('https://www.transparenttextures.com/patterns/stardust.png')]" />
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,#1A3A4B_1px,transparent_1px),linear-gradient(to_bottom,#1A3A4B_1px,transparent_1px)] bg-[size:2.5rem_2.5rem] opacity-[0.07] pointer-events-none z-0" />
 
-      {/* 프레임 치수 외곽선 가이드 */}
-      <div className="absolute inset-4 border border-[#2D4D5C]/30 pointer-events-none z-20 rounded-sm" />
-      <div className="absolute inset-6 border-2 border-[#1A3A4B]/60 pointer-events-none z-20 rounded-sm" />
-
-      <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
-        <svg className="w-full h-full opacity-40">
-          {/* 도면 십자 좌표망 입자 */}
-          {[
-            { cx: "15%", cy: "20%" },
-            { cx: "85%", cy: "18%" },
-            { cx: "22%", cy: "45%" },
-            { cx: "75%", cy: "40%" },
-            { cx: "90%", cy: "55%" },
-            { cx: "10%", cy: "62%" },
-          ].map((pt, i) => (
-            <g
-              key={i}
-              // transition과 함께 pulse 애니메이션을 부드러운 ease-in-out 주기로 적용
-              // 각 별빛마다 인덱스(i)를 활용해 시작 시간에 약간의 딜레이를 주어 번갈아가며 은은하게 숨쉬도록 연출.
-              className="opacity-20 origin-center animate-[pulse_4s_infinite_ease-in-out]"
-              style={{
-                transformOrigin: `${pt.cx} ${pt.cy}`, // 각 십자선의 중심을 기준으로 크기가 변하도록 고정
-                animationDelay: `${i * 0.4}s`, // 입자들이 동시에 움직이지 않고 순차적으로 깜빡이도록 딜레이 분산
-              }}
-            >
-              <circle cx={pt.cx} cy={pt.cy} r="2" fill="#1A3A4B" />
-              <line x1={pt.cx} y1={`${parseFloat(pt.cy) - 5}%`} x2={pt.cx} y2={`${parseFloat(pt.cy) + 5}%`} stroke="#1A3A4B" strokeWidth="0.7" />
-              <line x1={`${parseFloat(pt.cx) - 3}%`} y1={pt.cy} x2={`${parseFloat(pt.cx) + 3}%`} y2={pt.cy} stroke="#1A3A4B" strokeWidth="0.7" />
-            </g>
-          ))}
-        </svg>
-      </div>
-
-      {/* ===================================================================
-          [PANEL 01] TOP : R2-D2 
-          =================================================================== */}
-      <div className="relative z-30 flex flex-col items-center mt-7">
-        <div className="relative flex items-center">
-          <div className="absolute right-24 top-8 hidden md:flex items-center space-x-2 opacity-50">
-            <span className="text-[9px] font-bold text-[#1A3A4B] uppercase whitespace-nowrap">MY NAME IS R2-D2</span>
-            <div className="w-12 h-[1px] bg-[#1A3A4B]" />
+      {/* 헤더 */}
+      <header className="relative z-30 w-full border-b-2 border-[#1A3A4B] bg-[#97BDD7] shadow-sm shrink-0">
+        <div className="max-w-7xl w-full mx-auto px-4 md:px-8 py-3 flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <div className="relative w-4 h-4 flex items-center justify-center">
+              <span className={`absolute inline-flex h-full w-full rounded-full opacity-40 ${swRunning ? "animate-ping bg-emerald-600" : "bg-[#1A3A4B]/30"}`}></span>
+              <span className={`relative inline-flex rounded-full h-2 w-2 ${swRunning ? "bg-emerald-600" : "bg-[#1A3A4B]"}`}></span>
+            </div>
+            <span className="font-black text-[18px] md:text-[20px] tracking-widest uppercase">공부 스톱워치</span>
           </div>
-
-          <div
-            onClick={() => setIsMenuOpen(true)}
-            className="cursor-pointer group relative active:scale-95 transition-all duration-200"
-            title="R2-D2 메모리 뱅크 및 메뉴 시스템 액세스"
-          >
-            <div className="absolute inset-0 bg-cyan-400/20 rounded-full filter blur-md opacity-0 group-hover:opacity-100 group-hover:animate-pulse transition-opacity duration-300" />
-            <svg
-              viewBox="0 0 64 48"
-              className="w-20 h-16 relative drop-shadow-[0_4px_6px_rgba(0,0,0,0.2)] group-hover:translate-y-[-2px] transition-transform duration-300"
-            >
-              <path d="M8,40 A24,24 0 0,1 56,40 Z" fill="#D2E4F2" stroke="#1A3A4B" strokeWidth="1.5" />
-              <rect x="8" y="38" width="48" height="4" fill="#A8C5DB" stroke="#1A3A4B" strokeWidth="1.5" />
-              <path d="M24,16 H40 V24 H24 Z" fill="#2D4D5C" />
-              <rect x="14" y="28" width="6" height="6" fill="#2D4D5C" />
-              <rect x="44" y="28" width="6" height="6" fill="#2D4D5C" />
-              <circle cx="32" cy="24" r="5" fill="#0f172a" stroke="#1A3A4B" strokeWidth="1" />
-              <circle cx="33" cy="23" r="1.5" fill="#B2D0E5" />
-              <circle cx="20" cy="34" r="2" className={`${swRunning ? "fill-blue-500 animate-pulse" : "fill-blue-900/40"}`} />
-            </svg>
-          </div>
-
-          <div className="absolute left-24 top-8 hidden md:flex items-center space-x-2 opacity-50">
-            <div className="w-12 h-[1px] bg-[#1A3A4B]" />
-            <span className="text-[9px] font-bold text-[#1A3A4B] uppercase whitespace-nowrap">NICE TO MEET YOU</span>
-          </div>
-        </div>
-        <h2 className="text-xs font-black tracking-[0.6em] text-[#2D4D5C] uppercase mt-2">STUDY MODE</h2>
-      </div>
-
-      {/* ===================================================================
-          [PANEL 02] CENTER : 플랫 스톱워치 뷰어
-          =================================================================== */}
-      <div className="relative z-30 flex flex-col items-center justify-center text-center w-full my-auto">
-        <div className="text-[22px] font-black tracking-[0.4em] text-[#2D4D5C] uppercase">BEYOND THE</div>
-        <div className="relative font-mono font-black select-all">
-          <div className="text-5xl sm:text-7xl md:text-8xl lg:text-[7.5rem] tracking-tighter font-black text-[#A1BCCF] absolute top-1 left-1 opacity-70">{timeDisplay}</div>
-          <div className={`text-5xl sm:text-7xl md:text-8xl lg:text-[7.5rem] tracking-tighter font-black transition-colors duration-500 ${swRunning ? "text-[#1E3E52]" : "text-[#2D4D5C]/90"}`}>
-            {timeDisplay}
-          </div>
-        </div>
-
-        <div className="text-[10px] sm:text-[11px] font-bold tracking-[0.3em] text-[#3B5B6E] uppercase mt-4 space-y-1">
-          {/* 표시 시간 = 오전 5시 기준 "오늘" 누적 공부시간 (05:00이 지나면 자동으로 새 날 0부터) */}
-          <p>TODAY · {studyDateLabel}</p>
-          <p className="opacity-50 text-[8px] tracking-[0.45em]">DAY RESETS AT 05:00</p>
-        </div>
-
-        {/* 하루 목표 진행 게이지 — 눈금 25/50/75%, 달성 시 GOAL CLEAR */}
-        {isLoggedIn && goals && (
           <button
-            type="button"
-            onClick={() => navigate("/stats")}
-            className="mt-5 w-full max-w-sm px-4 flex flex-col gap-1.5 cursor-pointer group"
-            title={goalSec > 0 ? "통계에서 목표 바꾸기" : "통계에서 하루 목표 설정하기"}
+            onClick={() => setIsMenuOpen(true)}
+            className="w-9 h-9 rounded-xl border-2 border-[#1A3A4B] flex items-center justify-center font-black hover:bg-[#4ECDC4] hover:text-slate-900 transition-all cursor-pointer active:scale-90 bg-[#FFFDF9]/60 shadow-[2px_2px_0px_rgba(26,58,75,1)] group"
+            title="시스템 파일 메뉴 개방"
           >
-            {goalSec > 0 ? (
-              <>
-                <div className="flex items-center justify-between text-[10px] font-black tracking-widest text-[#1A3A4B]">
-                  <span>{isGoalReached ? "GOAL CLEAR ✓" : `GOAL ${formatHM(goalSec)}`}</span>
-                  <span className="tabular-nums">{Math.floor(goalPct)}%</span>
-                </div>
-                <div className="relative h-2.5 w-full border-2 border-[#1A3A4B] rounded-full bg-[#A2C3DC]/60 overflow-hidden">
-                  <div className={`h-full transition-[width] duration-500 ${isGoalReached ? "bg-[#F5A623]" : "bg-[#1A3A4B]"}`} style={{ width: `${goalPct}%` }} />
-                  {[25, 50, 75].map((tick) => (
-                    <span key={tick} className="absolute top-0 bottom-0 w-px bg-[#FFFDF9]/70" style={{ left: `${tick}%` }} />
-                  ))}
-                </div>
-                {!isGoalReached && <span className="text-[9px] font-bold text-[#1A3A4B]/50 text-right">남은 시간 {formatHM(Math.max(0, goalSec - Math.floor(swTime / 1000)))}</span>}
-              </>
-            ) : (
-              <span className="mx-auto text-[10px] font-black tracking-widest text-[#1A3A4B]/60 border-b border-dashed border-[#1A3A4B]/40 group-hover:text-[#1A3A4B]">🎯 하루 목표 설정하기</span>
-            )}
+            <svg viewBox="0 0 100 100" className="w-4 h-4 stroke-[#1A3A4B] stroke-[10] stroke-linecap-round group-hover:scale-110 transition-transform">
+              <line x1="15" y1="25" x2="85" y2="25" />
+              <line x1="15" y1="50" x2="85" y2="50" />
+              <line x1="15" y1="75" x2="85" y2="75" />
+            </svg>
           </button>
-        )}
+        </div>
+      </header>
+      <StudyNav />
 
-        {/* 과목 선택 칩 — 공부 중에 바꾸면 그 시점에서 구간이 나뉘어 과목별로 따로 기록된다 */}
-        {isLoggedIn && categories && categories.length > 0 && (
-          <div className="mt-5 flex flex-wrap justify-center gap-1.5 max-w-md px-2">
-            {[null, ...categories.map((category: TodoCategory) => category.name)].map((name) => {
-              const color = name ? getCategoryColor(name, categories.find((category: TodoCategory) => category.name === name)?.color) : NEUTRAL_CATEGORY_COLOR
-              const isSelected = subject === name
-              return (
-                <button
-                  key={name ?? "__none"}
-                  type="button"
-                  onClick={() => setSubject(name)}
-                  className={`flex items-center gap-1.5 text-[10px] font-black px-2.5 py-1 rounded-full border-2 border-[#1A3A4B] transition-all cursor-pointer active:scale-95 ${
-                    isSelected ? "bg-[#1A3A4B] text-[#B2D0E5]" : "bg-[#B8D4E8]/50 text-[#1A3A4B] hover:bg-[#A6C9E2]"
-                  }`}
-                >
-                  <span className={`w-2 h-2 rounded-full ${color.dot}`} />
-                  {name ?? "미분류"}
-                </button>
-              )
-            })}
-          </div>
-        )}
-        {!isLoggedIn && <p className="mt-5 text-[10px] font-bold text-[#1A3A4B]/60">로그인하면 측정한 시간이 공부 통계로 저장돼요.</p>}
-        {isLoggedIn && pendingCount > 0 && <p className="mt-2 text-[9px] font-bold text-[#1A3A4B]/40">기록 {pendingCount}개 동기화 대기 중…</p>}
-      </div>
+      <main className="relative z-10 flex-1 min-h-0 overflow-y-auto lg:overflow-hidden holonet-scrollbar px-4 md:px-8 py-5">
+        <div className="max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 lg:h-full">
+          {/* =============================== 왼쪽: 타이머 =============================== */}
+          <StatsPanel
+            title="STUDY_TIMER"
+            aside={<span className="text-[9px] font-bold text-[#1A3A4B]/50">05:00 기준 · 매일 자동으로 새 하루</span>}
+            className="lg:col-span-7 lg:h-full lg:min-h-0"
+          >
+            <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-5 py-6 lg:py-0 text-center">
+              {/* R2-D2 — 공부 중이면 상태등이 깜빡인다 */}
+              <svg viewBox="0 0 64 48" className="w-14 h-11 drop-shadow-[0_3px_4px_rgba(0,0,0,0.15)]" aria-hidden>
+                <path d="M8,40 A24,24 0 0,1 56,40 Z" fill="#D2E4F2" stroke="#1A3A4B" strokeWidth="1.5" />
+                <rect x="8" y="38" width="48" height="4" fill="#A8C5DB" stroke="#1A3A4B" strokeWidth="1.5" />
+                <path d="M24,16 H40 V24 H24 Z" fill="#2D4D5C" />
+                <rect x="14" y="28" width="6" height="6" fill="#2D4D5C" />
+                <rect x="44" y="28" width="6" height="6" fill="#2D4D5C" />
+                <circle cx="32" cy="24" r="5" fill="#0f172a" stroke="#1A3A4B" strokeWidth="1" />
+                <circle cx="33" cy="23" r="1.5" fill="#B2D0E5" />
+                <circle cx="20" cy="34" r="2" className={swRunning ? "fill-emerald-500 animate-pulse" : "fill-blue-900/40"} />
+              </svg>
 
-      {/* ===================================================================
-          [PANEL 03] BOTTOM : 라인 액추에이터 패널
-          =================================================================== */}
-      <div className="relative z-50 pb-16 pointer-events-auto w-full flex justify-center">
-        {/* 기계 도해 외곽 가이드 박스 라인 */}
-        <div className="border-2 border-[#1A3A4B] p-6 rounded-xl bg-[#A2C3DC]/40 backdrop-blur-xs max-w-md w-full shadow-inner relative overflow-hidden">
-          <div className="grid grid-cols-2 gap-12 items-center justify-center px-4">
-            {/* ⚡ 멀티펑셔널 액추에이터 (LAUNCH / STOP / RESTART) */}
-            <div className="flex flex-col items-center space-y-2">
+              <div className="flex flex-col items-center gap-1">
+                <span className="text-[10px] font-black tracking-[0.3em] text-[#1A3A4B]/60">TODAY · {studyDateLabel}</span>
+                <span className={`text-5xl sm:text-6xl xl:text-7xl font-black tracking-tighter tabular-nums transition-colors ${swRunning ? "text-[#1A3A4B]" : "text-[#1A3A4B]/70"}`}>
+                  {timeDisplay}
+                </span>
+              </div>
+
+              {/* 지금 공부 중인 과목 */}
+              <div className="flex items-center gap-2 text-[11px] font-black">
+                <span className={`w-2.5 h-2.5 rounded-full ${colorOf(subject).dot} ${swRunning ? "animate-pulse" : ""}`} />
+                <span>{swRunning ? `${subject ?? "미분류"} 공부 중` : `다음 과목: ${subject ?? "미분류"}`}</span>
+              </div>
+
+              {/* 시작/정지 */}
               <button
                 onClick={handleAction}
-                className="group relative w-16 h-16 rounded-full border-2 border-[#1A3A4B] flex items-center justify-center cursor-pointer transition-all active:scale-95 bg-[#B8D4E8]/50 hover:bg-[#A6C9E2]"
+                className={`w-full max-w-xs border-2 border-[#1A3A4B] font-black uppercase tracking-[0.3em] text-sm py-3 rounded-md shadow-[4px_4px_0px_rgba(26,58,75,0.35)] active:translate-y-[2px] active:translate-x-[2px] active:shadow-none transition-all cursor-pointer ${
+                  swRunning ? "bg-[#F5A623] text-[#1A3A4B] hover:brightness-105" : "bg-[#1A3A4B] text-[#B0CDE2] hover:bg-[#254F66]"
+                }`}
               >
-                {/* 미세 내부 격자 동심원 라인 기믹 */}
-                <div className="absolute inset-1 border border-dashed border-[#1A3A4B]/40 rounded-full" />
-                <div className="absolute inset-2 border border-[#1A3A4B]/70 rounded-full flex items-center justify-center overflow-hidden">
-                  {/* 가동 여부에 따라 빗금 패턴의 배경색 채도 변환 연출 */}
-                  <div
-                    className={`w-full h-full opacity-20 bg-[linear-gradient(45deg,#1A3A4B_25%,transparent_25%,transparent_50%,#1A3A4B_50%,#1A3A4B_75%,transparent_75%,transparent)] bg-[size:0.4rem_0.4rem] transition-colors ${
-                      swRunning ? "bg-amber-500" : "bg-emerald-500"
-                    }`}
-                  />
-                </div>
-
-                {/* 기계 기호 디스플레이 (동작 중일 땐 일시정지[||], 대기/정지 중일 땐 재생[▶] 가이드) */}
-                <div className="absolute z-10 text-[#1A3A4B] font-black text-xs">{swRunning ? "‖" : "▶"}</div>
+                {swRunning ? "‖ STOP" : `▶ ${actionLabel}`}
               </button>
-              {/* 실시간 유동 상태에 대응해 START ➡️ STOP ➡️ RESUME 라벨 자동 교체 */}
-              <span className="text-[10px] font-black pt-1 text-[#1A3A4B] tracking-wide uppercase transition-all">{actionLabel}</span>
+
+              {/* 하루 목표 게이지 — 누르면 이 자리에서 바로 설정/수정 */}
+              {isLoggedIn && goals && (
+                <button type="button" onClick={() => setIsGoalEditorOpen(true)} className="w-full max-w-sm flex flex-col gap-1.5 cursor-pointer group" title={goalSec > 0 ? "하루 목표 바꾸기" : "하루 목표 설정하기"}>
+                  {goalSec > 0 ? (
+                    <>
+                      <div className="flex items-center justify-between text-[10px] font-black tracking-widest">
+                        <span>
+                          {isGoalReached ? "GOAL CLEAR ✓" : `GOAL ${formatHM(goalSec)}`} <span className="opacity-0 group-hover:opacity-60 transition-opacity">✎</span>
+                        </span>
+                        <span className="tabular-nums">{Math.floor(goalPct)}%</span>
+                      </div>
+                      <div className="relative h-2.5 w-full rounded-full bg-[#1A3A4B]/10 overflow-hidden">
+                        <div className={`h-full rounded-full transition-[width] duration-500 ${isGoalReached ? "bg-[#F5A623]" : "bg-[#1A3A4B]"}`} style={{ width: `${goalPct}%` }} />
+                      </div>
+                      {!isGoalReached && <span className="text-[9px] font-bold text-[#1A3A4B]/50 text-right">남은 시간 {formatHM(Math.max(0, goalSec - Math.floor(swTime / 1000)))}</span>}
+                    </>
+                  ) : (
+                    <span className="mx-auto text-[10px] font-black tracking-widest text-[#1A3A4B]/60 border-b border-dashed border-[#1A3A4B]/40 group-hover:text-[#1A3A4B]">🎯 하루 목표 설정하기</span>
+                  )}
+                </button>
+              )}
+              {!isLoggedIn && <p className="text-[10px] font-bold text-[#1A3A4B]/60">로그인하면 측정한 시간이 과목별로 저장돼요.</p>}
             </div>
+          </StatsPanel>
 
-            {/* 통계 유닛 (STATS) — 하루 누적은 05:00에 자동으로 넘어가므로 수동 RESET 대신 통계 페이지로 연결 */}
-            <div className="flex flex-col items-center space-y-2">
-              <button
-                onClick={() => navigate("/stats")}
-                className="group relative w-16 h-16 rounded-full border-2 border-[#1A3A4B] flex items-center justify-center cursor-pointer transition-all active:scale-95 bg-[#B8D4E8]/50 hover:bg-[#A6C9E2]"
-                title="공부 통계 보기"
-              >
-                <div className="absolute inset-1 border border-dashed border-[#1A3A4B]/40 rounded-full" />
-                <div className="absolute inset-2 border border-[#1A3A4B]/70 rounded-full flex items-center justify-center overflow-hidden">
-                  <div className="w-full h-full opacity-20 bg-[linear-gradient(45deg,#1A3A4B_25%,transparent_25%,transparent_50%,#1A3A4B_50%,#1A3A4B_75%,transparent_75%,transparent)] bg-[size:0.4rem_0.4rem] bg-sky-500" />
+          {/* =============================== 오른쪽: 과목 + 오늘 요약 =============================== */}
+          <div className="lg:col-span-5 flex flex-col gap-5 lg:h-full lg:min-h-0">
+            <StatsPanel
+              title="SUBJECTS"
+              aside={<span className="text-[9px] font-bold text-[#1A3A4B]/50">▶ 누르면 그 과목으로 바로 시작</span>}
+              className="lg:flex-1 lg:min-h-0"
+            >
+              {isLoggedIn ? (
+                <>
+                  <ul className="flex-1 min-h-0 overflow-y-auto holonet-scrollbar pr-2 flex flex-col">
+                    {subjectRows.map((row) => {
+                      const isActive = swRunning && subject === row.name
+                      return (
+                        <li key={row.name ?? "__none"} className={`flex items-center gap-3 py-2 border-b border-[#1A3A4B]/10 last:border-b-0 ${isActive ? "bg-[#4ECDC4]/10 -mx-2 px-2 rounded-md" : ""}`}>
+                          <span className={`w-3 h-3 rounded-full shrink-0 ${colorOf(row.name).dot}`} />
+                          <span className={`flex-1 min-w-0 truncate text-xs ${row.name ? "font-bold" : "font-bold text-[#1A3A4B]/50"}`}>{row.name ?? "미분류"}</span>
+                          <span className={`text-sm font-black tabular-nums ${row.sec > 0 || isActive ? "" : "text-[#1A3A4B]/30"}`}>{formatHMS(row.sec)}</span>
+                          <button
+                            onClick={() => handleSubjectPlay(row.name)}
+                            aria-label={isActive ? `${row.name ?? "미분류"} 정지` : `${row.name ?? "미분류"} 시작`}
+                            className={`w-8 h-8 shrink-0 rounded-full border-2 border-[#1A3A4B] flex items-center justify-center text-[10px] font-black transition-all cursor-pointer active:scale-90 ${
+                              isActive ? "bg-[#F5A623]" : "bg-[#FFFDF9] hover:bg-[#4ECDC4]"
+                            }`}
+                          >
+                            {isActive ? "‖" : "▶"}
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                  <form onSubmit={handleAddSubject} className="shrink-0 mt-3 flex items-center gap-2">
+                    <input
+                      value={newSubjectName}
+                      onChange={(e) => setNewSubjectName(e.target.value)}
+                      placeholder="+ 과목 추가 (예: 영어)"
+                      maxLength={20}
+                      aria-label="새 과목 이름"
+                      className="flex-1 min-w-0 bg-[#B0CDE2]/20 border-2 border-[#1A3A4B] rounded-md px-2.5 py-1.5 text-[11px] font-bold focus:outline-none focus:bg-[#FFFDF9]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!newSubjectName.trim() || isCreatingCategory}
+                      className="shrink-0 text-[10px] font-black px-3 py-1.5 border-2 border-[#1A3A4B] bg-[#1A3A4B] text-[#B0CDE2] rounded-md hover:bg-[#254F66] cursor-pointer disabled:opacity-40"
+                    >
+                      추가
+                    </button>
+                  </form>
+                  <p className="shrink-0 mt-1.5 text-[9px] font-bold text-[#1A3A4B]/40">과목은 플래너(Daily Log) 카테고리와 함께 써요.</p>
+                </>
+              ) : (
+                <div className="flex-1 flex flex-col items-center justify-center gap-3 py-6 text-center">
+                  <p className="text-xs font-bold text-[#1A3A4B]/60">로그인하면 과목별로 시간을 나눠 기록할 수 있어요.</p>
+                  <button onClick={() => navigate("/login")} className="text-[10px] font-black px-4 py-2 border-2 border-[#1A3A4B] bg-[#1A3A4B] text-[#B0CDE2] rounded-md hover:bg-[#254F66] cursor-pointer">
+                    🔑 로그인
+                  </button>
                 </div>
-                {/* 막대 그래프 기호 */}
-                <div className="absolute z-10 flex items-end gap-[2px] h-3">
-                  <span className="w-[3px] h-1.5 bg-[#1A3A4B]" />
-                  <span className="w-[3px] h-3 bg-[#1A3A4B]" />
-                  <span className="w-[3px] h-2 bg-[#1A3A4B]" />
+              )}
+            </StatsPanel>
+
+            <StatsPanel
+              title="TODAY"
+              aside={
+                <Link to="/stats" className="text-[9px] font-black text-[#1A3A4B]/60 hover:text-[#1A3A4B] underline">
+                  통계 자세히 →
+                </Link>
+              }
+              className="shrink-0"
+            >
+              {/* 미니 타임라인: 오늘 05시 → 내일 05시 */}
+              <div className="relative h-4 w-full rounded-[3px] bg-[#1A3A4B]/10 overflow-hidden">
+                {todaySegments.map((segment) => {
+                  const left = ((segment.startMs - dayStartMs) / DAY_MS) * 100
+                  const width = ((segment.endMs - segment.startMs) / DAY_MS) * 100
+                  return (
+                    <div
+                      key={segment.key}
+                      title={`${segment.category ?? "미분류"} ${formatClockTime(segment.startMs)}–${formatClockTime(segment.endMs)}`}
+                      className={`absolute top-0 bottom-0 ${colorOf(segment.category).dot}`}
+                      style={{ left: `${left}%`, width: `max(2px, ${width}%)` }}
+                    />
+                  )
+                })}
+              </div>
+              <div className="flex justify-between mt-1 text-[8px] font-bold text-[#1A3A4B]/40 tabular-nums">
+                {TIMELINE_TICKS.map((tick, index) => (
+                  <span key={index}>{tick}</span>
+                ))}
+              </div>
+
+              <dl className="grid grid-cols-3 gap-2 mt-3 text-center">
+                <div>
+                  <dt className="text-[9px] font-bold text-[#1A3A4B]/50">시작</dt>
+                  <dd className="text-sm font-black tabular-nums">{firstSegment ? formatClockTime(firstSegment.startMs) : "–"}</dd>
                 </div>
-              </button>
-              <span className="text-[10px] font-black pt-1 text-[#1A3A4B] tracking-wide uppercase">STATS</span>
+                <div>
+                  <dt className="text-[9px] font-bold text-[#1A3A4B]/50">최장 집중</dt>
+                  <dd className="text-sm font-black tabular-nums">{formatHM(longestSec(todaySegments))}</dd>
+                </div>
+                <div>
+                  <dt className="text-[9px] font-bold text-[#1A3A4B]/50">구간</dt>
+                  <dd className="text-sm font-black tabular-nums">{todaySegments.length}개</dd>
+                </div>
+              </dl>
+              {isLoggedIn && pendingCount > 0 && <p className="mt-2 text-[9px] font-bold text-[#1A3A4B]/40 text-center">기록 {pendingCount}개 동기화 대기 중…</p>}
+            </StatsPanel>
+          </div>
+        </div>
+      </main>
+
+      {/* 하루 목표 설정 창 */}
+      {isGoalEditorOpen && (
+        <div className="fixed inset-0 bg-[#1A3A4B]/60 z-[9999] backdrop-blur-xs flex items-center justify-center p-4 font-mono" onClick={() => setIsGoalEditorOpen(false)}>
+          <div
+            role="dialog"
+            aria-label="하루 목표 설정"
+            onClick={(e) => e.stopPropagation()}
+            className="bg-[#FFFDF9] border-2 border-[#1A3A4B] rounded-md shadow-[8px_8px_0px_rgba(26,58,75,1)] w-full max-w-sm flex flex-col overflow-hidden"
+          >
+            <div className="bg-[#97BDD7] border-b-2 border-[#1A3A4B] px-4 py-3 font-black text-xs tracking-wider uppercase text-[#1A3A4B]">🎯 하루 목표 설정</div>
+            <div className="p-5">
+              <GoalEditor initialGoalSec={goalSec} todayLabel={studyDateLabel} isSaving={isSavingGoal} onSave={handleSaveGoal} onCancel={() => setIsGoalEditorOpen(false)} />
             </div>
           </div>
-
-          {/* 중앙 하단 가이드 마크 */}
-          <div className="text-[8px] font-bold text-center text-[#1A3A4B]/50 tracking-tighter mt-4 border-t border-dashed border-[#1A3A4B]/20 pt-2">Press for Start, Stop, or Check Your Stats</div>
         </div>
-      </div>
+      )}
 
-      {/* 우측 하단 아카이빙 로고 */}
-      <div className="absolute bottom-10 right-10 text-xl font-bold tracking-[0.25em] text-[#2D4D5C]/50 uppercase hidden md:block select-none pointer-events-none">STAR WARS</div>
-
-      {/* 글로벌 메뉴 모달 렌더링 파트 트리거 (holo와 동일하게 R2-D2 클릭으로 오픈) */}
       {isMenuOpen && <MenuModal onClose={() => setIsMenuOpen(false)} />}
+
+      <style>{`
+        .holonet-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .holonet-scrollbar::-webkit-scrollbar-track { background: rgba(26, 58, 75, 0.05); border-radius: 9999px; }
+        .holonet-scrollbar::-webkit-scrollbar-thumb { background: rgba(26, 58, 75, 0.4); border-radius: 9999px; }
+        .holonet-scrollbar { scrollbar-width: thin; scrollbar-color: rgba(26, 58, 75, 0.4) rgba(26, 58, 75, 0.05); }
+      `}</style>
     </div>
   )
 }

@@ -8,12 +8,13 @@ import { useFetchHabitLogs } from "../hooks/queries/use-fetch-habit-logs"
 import { useFetchHabitCategories } from "../hooks/queries/use-fetch-habit-categories"
 import { useUploadHabitLog, useDeleteHabitLog } from "../hooks/mutations/use-habit-logs-mutation"
 import { useCreateHabitCategory, useDeleteHabitCategory } from "../hooks/mutations/use-habit-categories-mutation"
-import { toDateKey, formatDisplayDate, getMonthGridDays } from "../utils/date"
+import { toDateKey, formatDisplayDate, getMonthGridDays, getStudyDate, toStudyDateKey } from "../utils/date"
 import { CATEGORY_COLOR_PALETTE, getCategoryColor } from "../utils/categoryColor"
 import type { HabitLog, HabitCategory } from "../types/habitTracker"
 import { useAlertDialog } from "../hooks/useAlertDialog"
 import MenuModal from "../components/common/MenuModal"
 import AlertDialog from "../components/common/AlertDialog"
+import StudyNav from "../components/study/StudyNav"
 
 const WEEKDAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"]
 const MEMO_MAX = 200
@@ -32,7 +33,7 @@ export default function HabitTrackerPage() {
   }, [isAuthLoading, isLoggedIn, navigate])
 
   const [currentMonth, setCurrentMonth] = useState(() => {
-    const now = new Date()
+    const now = getStudyDate()
     return new Date(now.getFullYear(), now.getMonth(), 1)
   })
   const year = currentMonth.getFullYear()
@@ -40,7 +41,7 @@ export default function HabitTrackerPage() {
   const monthKey = `${year}-${String(month + 1).padStart(2, "0")}`
   const monthStart = toDateKey(new Date(year, month, 1))
   const monthEnd = toDateKey(new Date(year, month + 1, 0))
-  const todayKey = toDateKey(new Date())
+  const todayKey = toStudyDateKey() // 공부 모드 공통: 새벽 5시 전은 전날로 본다
   const gridDays = useMemo(() => getMonthGridDays(year, month), [year, month])
 
   const { data: logs, isLoading: isLogsLoading } = useFetchHabitLogs(userId, monthKey, monthStart, monthEnd)
@@ -102,7 +103,7 @@ export default function HabitTrackerPage() {
 
   const goToMonth = (delta: number) => setCurrentMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1))
   const goToToday = () => {
-    const now = new Date()
+    const now = getStudyDate()
     setCurrentMonth(new Date(now.getFullYear(), now.getMonth(), 1))
   }
 
@@ -190,6 +191,7 @@ export default function HabitTrackerPage() {
           </button>
         </div>
       </header>
+      <StudyNav />
 
       {/* 월 이동 바 */}
       <div className="relative z-30 w-full border-b border-dashed border-[#1A3A4B]/40 bg-[#A2C3DC]/40 backdrop-blur-xs shrink-0">

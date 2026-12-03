@@ -64,7 +64,6 @@ export default function MainPage() {
           ) : (
             <p className="text-[11px] md:text-sm text-emerald-400 font-bold tracking-widest">Grogu is cute.</p>
           )}
-          <p className="text-[9px] md:text-[10px] text-stone-400/70 font-bold tracking-wider">{isStudyMode ? "◀ 그로구를 누르면 일반 모드" : "그로구를 누르면 공부 모드 ▶"}</p>
         </div>
       </div>
 

@@ -8,12 +8,13 @@ import { useFetchRetrospective } from "../hooks/queries/use-fetch-retrospective"
 import { useCreateTodo, useToggleTodo, useDeleteTodo, useUpdateTodoCategory } from "../hooks/mutations/use-todos-mutation"
 import { useCreateCategory, useDeleteCategory } from "../hooks/mutations/use-categories-mutation"
 import { useSaveRetrospective } from "../hooks/mutations/use-retrospective-mutation"
-import { toDateKey, addDays, formatDisplayDate, formatTime } from "../utils/date"
+import { toDateKey, addDays, formatDisplayDate, formatTime, getStudyDate } from "../utils/date"
 import { CATEGORY_COLOR_PALETTE, NEUTRAL_CATEGORY_COLOR, getCategoryColor, type CategoryColorOption } from "../utils/categoryColor"
 import type { TodoItem, TodoCategory } from "../types/todos"
 import { useAlertDialog } from "../hooks/useAlertDialog"
 import MenuModal from "../components/common/MenuModal"
 import AlertDialog from "../components/common/AlertDialog"
+import StudyNav from "../components/study/StudyNav"
 
 const UNCATEGORIZED_KEY = ""
 
@@ -47,7 +48,7 @@ export default function TodoPage() {
   }, [isAuthLoading, isLoggedIn, navigate])
 
   // 좌우 탭으로 이동시킬 기준 날짜
-  const [currentDate, setCurrentDate] = useState(() => new Date())
+  const [currentDate, setCurrentDate] = useState(() => getStudyDate()) // 공부 모드 공통: 새벽 5시 전은 전날로 본다
   const dateKey = toDateKey(currentDate)
 
   // React Query
@@ -190,6 +191,7 @@ export default function TodoPage() {
           </button>
         </div>
       </header>
+      <StudyNav />
 
       {/* 날짜 좌우 탭 네비게이션 */}
       <div className="relative z-30 w-full border-b border-dashed border-[#1A3A4B]/40 bg-[#A2C3DC]/40 backdrop-blur-xs shrink-0">
@@ -213,7 +215,7 @@ export default function TodoPage() {
             ▶
           </button>
           <button
-            onClick={() => setCurrentDate(new Date())}
+            onClick={() => setCurrentDate(getStudyDate())}
             className="ml-2 text-[10px] font-black tracking-widest border-2 border-[#1A3A4B] bg-[#1A3A4B] text-[#B0CDE2] px-3 py-1.5 rounded-md hover:bg-[#254F66] active:translate-y-[1px] active:translate-x-[1px] transition-all cursor-pointer shrink-0"
           >
             오늘

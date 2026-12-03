@@ -27,7 +27,9 @@ export function useStudyTimerViewModel() {
   const swRunning = useStudyTimerStore((state) => state.swRunning)
   const studyDateKey = useStudyTimerStore((state) => state.studyDateKey)
   const subject = useStudyTimerStore((state) => state.subject)
-  const pendingCount = useStudyTimerStore((state) => state.pendingSegments.length)
+  const pendingSegments = useStudyTimerStore((state) => state.pendingSegments)
+  const segmentStart = useStudyTimerStore((state) => state.segmentStart)
+  const baseMs = useStudyTimerStore((state) => state.baseMs)
   const startTimer = useStudyTimerStore((state) => state.startTimer)
   const stopTimer = useStudyTimerStore((state) => state.stopTimer)
   const setSubject = useStudyTimerStore((state) => state.setSubject)
@@ -40,6 +42,9 @@ export function useStudyTimerViewModel() {
     return () => window.clearInterval(interval)
   }, [syncDay])
 
+  // 진행 중 구간의 경과 시간 — Date.now()를 렌더에서 직접 부르지 않고, 스토어가 10ms마다 갱신하는 swTime에서 역산한다
+  const liveMs = swRunning && segmentStart != null ? Math.max(0, swTime - baseMs) : 0
+
   return {
     timeDisplay: formatSw(swTime),
     swTime,
@@ -50,6 +55,11 @@ export function useStudyTimerViewModel() {
     studyDateLabel: formatDisplayDate(parseDateKey(studyDateKey)),
     subject,
     setSubject,
-    pendingCount,
+    startTimer,
+    stopTimer,
+    pendingSegments,
+    pendingCount: pendingSegments.length,
+    // 과목별 오늘 시간/미니 타임라인에 쓰는 "지금 돌고 있는 구간"
+    liveSegment: swRunning && segmentStart != null ? { startMs: segmentStart, endMs: segmentStart + liveMs, category: subject } : null,
   }
 }

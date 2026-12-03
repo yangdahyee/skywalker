@@ -23,10 +23,16 @@ export function useStudyLogSync() {
     const batch = pendingSegments
 
     insertStudyLogsApi(userId, batch)
+      // 서버 목록을 먼저 다시 받아온 뒤에 대기열에서 지운다 — 순서를 바꾸면 "대기열에서 빠졌는데 서버 목록엔 아직 없는" 순간에
+      // 과목별 시간/통계가 잠깐 줄었다가 다시 늘어난다. 겹치는 순간은 client_id 중복 제거(mergeSegments)가 처리한다.
+      .then(() =>
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["study-logs", userId] }),
+          queryClient.invalidateQueries({ queryKey: ["study-daily-totals", userId] }),
+        ]),
+      )
       .then(() => {
         useStudyTimerStore.getState().ackSegments(batch.map((segment) => segment.clientId))
-        queryClient.invalidateQueries({ queryKey: ["study-logs", userId] })
-        queryClient.invalidateQueries({ queryKey: ["study-daily-totals", userId] })
       })
       .catch(() => {
         window.setTimeout(() => setRetryCount((count) => count + 1), RETRY_DELAY_MS)
