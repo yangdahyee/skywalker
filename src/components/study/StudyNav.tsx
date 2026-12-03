@@ -13,7 +13,7 @@ const STUDY_TABS = [
 export default function StudyNav() {
   return (
     <nav aria-label="공부 모드 메뉴" className="relative z-30 w-full shrink-0 border-b-2 border-[#1A3A4B] bg-[#1A3A4B]">
-      <div className="max-w-7xl w-full mx-auto px-2 md:px-8 flex items-stretch gap-1 overflow-x-auto holonet-scrollbar">
+      <div className="max-w-7xl w-full mx-auto px-1 md:px-5 flex items-stretch gap-1 overflow-x-auto holonet-scrollbar">
         {STUDY_TABS.map((tab) => (
           <NavLink
             key={tab.to}

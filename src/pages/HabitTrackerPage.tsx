@@ -172,7 +172,7 @@ export default function HabitTrackerPage() {
 
       {/* 헤더 */}
       <header className="relative z-30 w-full border-b-2 border-[#1A3A4B] bg-[#97BDD7] shadow-sm shrink-0">
-        <div className="max-w-5xl w-full mx-auto px-4 md:px-10 py-4 flex items-center justify-between">
+        <div className="max-w-7xl w-full mx-auto px-4 md:px-8 py-3 flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="relative w-4 h-4 flex items-center justify-center">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#1A3A4B] opacity-40"></span>
